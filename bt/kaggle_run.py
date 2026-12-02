@@ -17,7 +17,7 @@ procs = []
 for g in range(NG):
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g))
     procs.append(subprocess.Popen([B, "-b", "-P", f"{P}/blender/render.py", "--", "--shots", ",".join(IDS[g::NG]), "--out", FR,
-                                   "--res", "1080x1920", "--samples", os.environ.get("SAMPLES", "32")],
+                                   "--res", "1080x1920", "--samples", os.environ.get("SAMPLES", "16"), "--step", "2"],
                                   env=env, stdout=open(f"{W}/gpu{g}.log", "w"), stderr=subprocess.STDOUT))
 t0 = time.time()
 while any(p.poll() is None for p in procs):
@@ -25,14 +25,7 @@ while any(p.poll() is None for p in procs):
     print(f"{(time.time() - t0) / 3600:.2f} h: {len(glob.glob(FR + '/*/*.jpg'))} / 2328 frames", flush=True)
 print("render done", [p.returncode for p in procs], flush=True)
 sh(f"tail -3 {W}/gpu0.log {W}/gpu1.log")
-C = W + "/clips"
-os.makedirs(C, exist_ok=True)
-for s in IDS:
-    d = f"{FR}/{s}"
-    if os.path.isdir(d):
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "60", "-start_number", "1", "-i", f"{d}/%04d.jpg", "-c:v", "libx264",
-                        "-preset", "slow", "-crf", "12", "-pix_fmt", "yuv420p", f"{C}/{s}.mp4"])
-sh(f"cd {C} && zip -q0 {W}/bt_kaggle_clips.zip *.mp4")
+sh(f"cd {W} && zip -qr0 {W}/bt_kaggle_clips.zip frames")
 for d in ("frames", "blender", "src", "mc_tex", "clips"):
     shutil.rmtree(f"{W}/{d}", ignore_errors=True)
 sh(f"ls -la {W}")
