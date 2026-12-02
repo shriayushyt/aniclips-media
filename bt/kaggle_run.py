@@ -20,8 +20,13 @@ for g in range(NG):
                                    "--res", "1080x1920", "--samples", os.environ.get("SAMPLES", "16"), "--step", "2"],
                                   env=env, stdout=open(f"{W}/gpu{g}.log", "w"), stderr=subprocess.STDOUT))
 t0 = time.time()
+LIMIT = float(os.environ.get("LIMIT_H", "10.8")) * 3600  # stop before Kaggle's 12 h cap so the zip is saved
 while any(p.poll() is None for p in procs):
     time.sleep(300)
+    if time.time() - t0 > LIMIT:
+        print("time box hit: stopping renders, saving what is done", flush=True)
+        for p in procs: p.kill()
+        break
     print(f"{(time.time() - t0) / 3600:.2f} h: {len(glob.glob(FR + '/*/*.jpg'))} / 2328 frames", flush=True)
 print("render done", [p.returncode for p in procs], flush=True)
 sh(f"tail -3 {W}/gpu0.log {W}/gpu1.log")
