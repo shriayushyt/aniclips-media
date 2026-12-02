@@ -11,10 +11,12 @@ os.environ["MC_TEX"] = W + "/mc_tex"
 B = W + "/blender/blender"
 IDS = ["b%02d" % i for i in range(1, 34)]
 FR = W + "/frames"
+NG = max(1, subprocess.run("nvidia-smi -L", shell=True, capture_output=True, text=True).stdout.count("GPU "))
+print("GPUs:", NG, flush=True)
 procs = []
-for g in (0, 1):
+for g in range(NG):
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g))
-    procs.append(subprocess.Popen([B, "-b", "-P", f"{P}/blender/render.py", "--", "--shots", ",".join(IDS[g::2]), "--out", FR,
+    procs.append(subprocess.Popen([B, "-b", "-P", f"{P}/blender/render.py", "--", "--shots", ",".join(IDS[g::NG]), "--out", FR,
                                    "--res", "1080x1920", "--samples", os.environ.get("SAMPLES", "32")],
                                   env=env, stdout=open(f"{W}/gpu{g}.log", "w"), stderr=subprocess.STDOUT))
 t0 = time.time()
