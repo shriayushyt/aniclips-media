@@ -26,18 +26,28 @@ miss = {s: [i for i in range(1, n + 1) if not os.path.exists(f"{FR}/{s}/{i:04d}.
 miss = {s: m for s, m in miss.items() if m}
 tot = sum(len(m) for m in miss.values())
 print("removed broken:", bad, "| remaining frames:", tot, {s: len(m) for s, m in miss.items()}, flush=True)
-NP = 4; procs = []
-for k in range(NP):
-    cmds = []
+NP = 4
+import threading
+def worker(k):
+    lg = open(f"{W}/rebal{k}.log", "w")
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(k % 2), MC_TEX=W + "/mc_tex")
     for s, m in miss.items():
         sub = m[k::NP]
         if sub:
-            cmds.append(f'MC_TEX={W}/mc_tex CUDA_VISIBLE_DEVICES={k % 2} {B} -b -P {P}/blender/render.py -- --shots {s} --out {FR} --res 1080x1920 --samples 48 --frames {",".join(map(str, sub))}')
-    procs.append(subprocess.Popen(" ; ".join(cmds) or "true", shell=True, stdout=open(f"{W}/rebal{k}.log", "w"), stderr=subprocess.STDOUT))
+            subprocess.run([B, "-b", "-P", f"{P}/blender/render.py", "--", "--shots", s, "--out", FR, "--res", "1080x1920",
+                            "--samples", "48", "--frames", ",".join(map(str, sub))], env=env, stdout=lg, stderr=subprocess.STDOUT)
+class _P:
+    def __init__(self, k): self.t = threading.Thread(target=worker, args=(k,), daemon=True); self.t.start()
+    def poll(self): return None if self.t.is_alive() else 0
+procs = []
+for k in range(NP):
+    procs.append(_P(k)); time.sleep(20)  # stagger starts
+sh("nvidia-smi --query-gpu=index,utilization.gpu,memory.used --format=csv; free -g")
 t0 = time.time()
 done0 = sum(os.path.getsize(f) > 0 for f in glob.glob(FR + "/*/*.jpg"))
 while any(p.poll() is None for p in procs):
     time.sleep(300)
+    sh("nvidia-smi --query-gpu=index,utilization.gpu --format=csv,noheader")
     d = sum(os.path.getsize(f) > 0 for f in glob.glob(FR + "/*/*.jpg")) - done0
     print(f"{(time.time() - t0) / 3600:.2f} h: {d} / {tot} remaining frames done", flush=True)
 print("render done", flush=True)
