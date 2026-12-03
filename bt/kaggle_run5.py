@@ -2,7 +2,7 @@
 import os, subprocess, time, glob, shutil
 W = "/kaggle/working"
 sh = lambda c: subprocess.run(c, shell=True, check=False)
-sh(f"wget -q -O /tmp/bt.zip https://raw.githubusercontent.com/shriayushyt/aniclips-media/main/bt/bt_code.zip && unzip -qo /tmp/bt.zip -d {W}/src")
+sh(f"wget -q -O /tmp/bt.zip https://raw.githubusercontent.com/shriayushyt/aniclips-media/3831d089bdf94b70a2054ca94d59a92971828305/bt/bt_code.zip && unzip -qo /tmp/bt.zip -d {W}/src")
 P = W + "/src/blockthief"
 sh(f"test -d {W}/blender || (wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -O /tmp/b.tar.xz && tar -xf /tmp/b.tar.xz -C {W} && mv {W}/blender-4.2.3-linux-x64 {W}/blender && rm /tmp/b.tar.xz)")
 sh("nvidia-smi -L")
