@@ -14,11 +14,14 @@ FR = W + "/frames"
 NG = max(1, subprocess.run("nvidia-smi -L", shell=True, capture_output=True, text=True).stdout.count("GPU "))
 print("GPUs:", NG, flush=True)
 procs = []
-for g in range(NG):
+PER = int(os.environ.get("PER_GPU", "2"))  # 2 Blender processes per GPU: one renders while the other does CPU prep/save
+NP = NG * PER
+for k in range(NP):
+    g = k % NG
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(g))
-    procs.append(subprocess.Popen([B, "-b", "-P", f"{P}/blender/render.py", "--", "--shots", ",".join(IDS[g::NG]), "--out", FR,
+    procs.append(subprocess.Popen([B, "-b", "-P", f"{P}/blender/render.py", "--", "--shots", ",".join(IDS[k::NP]), "--out", FR,
                                    "--res", "1080x1920", "--samples", os.environ.get("SAMPLES", "48"), "--step", "1"],
-                                  env=env, stdout=open(f"{W}/gpu{g}.log", "w"), stderr=subprocess.STDOUT))
+                                  env=env, stdout=open(f"{W}/gpu{g}_{k}.log", "w"), stderr=subprocess.STDOUT))
 t0 = time.time()
 LIMIT = float(os.environ.get("LIMIT_H", "10.8")) * 3600  # stop before Kaggle's 12 h cap so the zip is saved
 while any(p.poll() is None for p in procs):
@@ -29,7 +32,7 @@ while any(p.poll() is None for p in procs):
         break
     print(f"{(time.time() - t0) / 3600:.2f} h: {len(glob.glob(FR + '/*/*.jpg'))} / 2328 frames", flush=True)
 print("render done", [p.returncode for p in procs], flush=True)
-sh(f"tail -3 {W}/gpu0.log {W}/gpu1.log")
+sh(f"tail -n 3 {W}/gpu*.log")
 sh(f"cd {W} && zip -qr0 {W}/bt_kaggle_b25_b47.zip frames")
 for d in ("frames", "blender", "src", "mc_tex", "clips"):
     shutil.rmtree(f"{W}/{d}", ignore_errors=True)
