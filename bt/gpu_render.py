@@ -31,7 +31,8 @@ for f in glob.glob(FR + "/*/*.jpg"):
     if not ok(f): os.remove(f)
 # HARD SPLIT, no overlap: Kaggle (2 GPUs) owns b01-b35, Colab (1 GPU) owns b36-b47. CPU frames in done_full.txt are skipped by both.
 SPLIT = os.environ.get("BT_SPLIT", "b36")
-order = [s for s in N if s < SPLIT] if PLAT == "kaggle" else [s for s in N if s >= SPLIT][::-1]
+# Dec 5: Kaggle kills Blender sessions, so Colab owns everything (b47 backwards); set BT_SPLIT only if Kaggle works again.
+order = [s for s in N if s < SPLIT] if PLAT == "kaggle" else [s for s in N if s >= os.environ.get("BT_COLAB_FROM", "b01")][::-1]
 miss = {s: [i for i in range(1, N[s] + 1) if f"{s}/{i:04d}.jpg" not in done and not os.path.exists(f"{FR}/{s}/{i:04d}.jpg")] for s in order}
 miss = {s: m for s, m in miss.items() if m}
 tot = sum(len(m) for m in miss.values())
