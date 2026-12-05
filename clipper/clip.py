@@ -46,19 +46,18 @@ def fetch(src, work):
 
 # ---------------------------------------------------------------- transcribe
 def transcribe(work, model="small", lang=None):
-    from faster_whisper import WhisperModel
+    """offline whisper.cpp (no HuggingFace needed). model: small (multilingual) | base.en"""
+    from pywhispercpp.model import Model
     src = os.path.join(work, "source.mp4"); wav = os.path.join(work, "audio16k.wav")
     sh(["ffmpeg", "-y", "-v", "error", "-i", src, "-ac", "1", "-ar", "16000", wav])
-    m = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count())
-    segs, info = m.transcribe(wav, language=lang, word_timestamps=True, vad_filter=True, beam_size=5)
-    words, lines = [], []
-    for s in segs:
-        for w in s.words:
-            words.append({"w": w.word.strip(), "s": round(w.start, 3), "e": round(w.end, 3)})
-        lines.append(f"[{s.start:8.2f}-{s.end:8.2f}] {s.text.strip()}")
-        print(lines[-1], flush=True)
-    json.dump({"lang": info.language, "words": words}, open(os.path.join(work, "words.json"), "w"), ensure_ascii=False)
-    open(os.path.join(work, "transcript.txt"), "w").write("\n".join(lines))
+    m = Model(os.path.join(HERE, "models", f"ggml-{model}.bin"), n_threads=os.cpu_count(), print_progress=False,
+              print_realtime=False)
+    kw = dict(token_timestamps=True, max_len=1, split_on_word=True)
+    if lang: kw["language"] = lang
+    segs = m.transcribe(wav, **kw)
+    words = [{"text": s.text.strip(), "start": s.t0 / 100, "end": s.t1 / 100} for s in segs if s.text.strip()]
+    json.dump({"words": words, "lang": lang}, open(os.path.join(work, "raw_words.json"), "w"), ensure_ascii=False)
+    import_words(work, os.path.join(work, "raw_words.json"))
 
 
 def import_words(work, path):
