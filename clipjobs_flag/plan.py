@@ -2,7 +2,7 @@
 Writes plan.json (shots, VO placements, caption blocks) consumed by prep.py, mix.py and the Remotion comp."""
 import json
 TR = '/tmp/mc/AnniversaryTrailer.mp4'; RV = '/tmp/mc/Livestream_MCUDoomReveal.mp4'
-FPS = 30
+FPS = 60
 COVER = [0.635, 0.775]
 # (out_start, src, src_t, opts)
 S = []
@@ -14,12 +14,12 @@ rv = lambda at, t, **o: sh(at, RV, t, **o)
 tr(0.00, 40.6)
 tr(0.80, 38.9)
 # VO1 "I am not the storm upon that dark horizon."
-tr(1.60, 17.9)
+tr(1.60, 18.3)
 tr(3.25, 20.0)
 tr(4.70, 22.0)
 # breath + VO2 "Doom is the horizon itself."
 tr(6.00, 23.9)
-tr(7.55, 25.6)
+tr(6.95, 25.0)
 tr(9.20, 27.2)
 # VO3 "Ah, I see."
 tr(10.75, 29.4)
@@ -30,14 +30,15 @@ tr(14.05, 34.6)
 # action peak (fast, 1.75+/s)
 t = 15.40
 for st, d in [(0.05, .34), (6.3, .36), (10.05, .34), (12.0, .36), (14.6, .34), (15.0, .34), (36.9, .6)]:
-    tr(round(t, 3), st); t += d
+    tr(round(t, 3), st, box=[0.08, 0.678, 0.92, 0.735]); t += d
 # VO5 "Prepare for the wrath of Doom."
 tr(18.10, 38.2)
 tr(19.70, 39.2)
-tr(20.70, 40.3)
+tr(20.70, 40.5)
 # DROP: title card, host line "Doctor Doom, Doomsday, enters the contest."
 rv(23.00, 36.95, card=True)
-tr(25.30, 41.6)
+tr(24.60, 34.9)
+tr(25.90, 41.6)
 rv(26.80, 42.9, card=True)
 # end: "So maybe we do have a December champion after all."
 tr(28.55, 39.0)
@@ -54,22 +55,22 @@ def m(vo_i, src_t):
     s, a, b, at = VO[vo_i]; return round(at + (src_t - a), 3)
 
 # caption blocks. each line = list of [word, t, size, flags]; size in px at 1080 wide
-L, M, Sm = 230, 120, 64
+L, M, Sm = 230, 120, 80
 def blk(lines, end, x=0.5, y=0.5, align='center', kind='dlg'):
     return dict(lines=lines, end=end, x=x, y=y, align=align, kind=kind)
 C = [
     # hook (text only, before VO)
     blk([[["AVENGERS: DOOMSDAY'S", 0.0, Sm, '']], [["DOCTOR", 0.0, L, ''], ["DOOM", 0.17, L, 'acc']], [["IS COMING TO", 0.40, M, ''], ["MCOC", 0.60, M, 'acc']]],
         1.55, y=0.73, kind='hook'),
-    blk([[["I AM", m(0, 18.84), M, ''], ["NOT", m(0, 19.52), M, '']], [["THE", m(0, 19.86), Sm, '']], [["STORM", m(0, 20.36), L, '']]], m(0, 20.86) + 0.2, x=0.07, y=0.62, align='left'),
-    blk([[["UPON THAT", m(0, 20.88), Sm, '']], [["DARK", m(0, 21.78), M, '']], [["HORIZON", m(0, 22.44), L, '']]], 6.0, x=0.07, y=0.72, align='left'),
-    blk([[["DOOM", m(1, 25.85), L, "acc"]], [["IS THE", m(1, 26.46), Sm, '']], [["HORIZON", m(1, 27.54), L, '']], [["ITSELF", m(1, 28.24), M, '']]], 10.6, x=0.07, y=0.58, align='left'),
-    blk([[["AH,", m(2, 29.55), M, '']], [["I SEE", m(2, 29.96), L, '']]], 12.45, y=0.70),
-    blk([[["ONE MORE", m(3, 33.44), M, '']], [["PRETENDER", m(3, 34.80), L, 'acc']]], 15.35, x=0.93, y=0.80, align='right'),
+    blk([[["I AM", m(0, 18.84), M, ''], ["NOT", m(0, 19.52), M, '']], [["THE", m(0, 19.86), Sm, '']], [["STORM", m(0, 20.36), L, '']]], m(0, 20.86) + 0.2, x=0.07, y=0.24, align='left'),
+    blk([[["UPON THAT", m(0, 20.88), Sm, '']], [["DARK", m(0, 21.78), M, '']], [["HORIZON", m(0, 22.44), L, '']]], 6.0, x=0.07, y=0.27, align='left'),
+    blk([[["DOOM", m(1, 25.45), L, "acc"]], [["IS THE", m(1, 26.46), Sm, '']], [["HORIZON", m(1, 27.54), L, '']], [["ITSELF", m(1, 28.24), M, '']]], 10.6, x=0.07, y=0.27, align='left'),
+    blk([[["AH,", m(2, 29.55), M, '']], [["I SEE", m(2, 29.96), L, '']]], 12.45, y=0.22),
+    blk([[["ONE MORE", m(3, 33.44), M, '']], [["PRETENDER", m(3, 34.80), L, 'acc']]], 15.35, x=0.94, y=0.22, align='right'),
     blk([[["PREPARE", m(4, 38.62), M, '']], [["FOR THE", m(4, 39.70), Sm, '']], [["WRATH", m(4, 40.44), L, '']], [["OF", m(4, 41.28), M, '']]], 22.95, y=0.69),
-    blk([[["DOOM", m(4, 42.02), 470, '']]], 22.95, y=0.21, kind='behind'),
+    blk([[["DOOM", m(4, 42.02), 400, '']]], 22.95, y=0.15, kind='behind'),
     # title card overlay is its own component (kind=card), words follow host VO
-    blk([[["DOCTOR", m(5, 36.44), L, ''], ["DOOM", m(5, 37.00), L, 'acc']], [["(DOOMSDAY)", m(5, 37.86), M, '']], [["ENTERS THE CONTEST", m(5, 39.78), Sm, '']]], 28.5, y=0.80, kind='card'),
+    blk([[["DOCTOR", m(5, 36.44), L, ''], ["DOOM", m(5, 37.00), L, 'acc']], [["(DOOMSDAY)", m(5, 37.86), M, '']], [["ENTERS THE CONTEST", m(5, 39.78), Sm, '']]], 28.55, y=0.80, kind='card'),
     blk([[["SO MAYBE WE DO HAVE A", m(6, 46.12), Sm, '']], [["DECEMBER", m(6, 47.34), L, 'acc']], [["CHAMPION", m(6, 47.92), M, '']], [["AFTER ALL", m(6, 48.24), Sm, '']]], END_PIC, y=0.70, kind='shade'),
 ]
 # fit every line into 88% of width (Anton measured with PIL), skew adds ~4%
@@ -81,6 +82,8 @@ for b in C:
     for ln in b['lines']:
         k = min(1.0, 1080 * (1.02 if b['kind'] == 'behind' else 0.86) / lw(ln))
         for w in ln: w[2] = round(w[2] * k)
+for b in C:
+    if b['kind'] == 'card': b['start'] = 23.0
 C.sort(key=lambda b: b['lines'][0][0][1])
 for a, b in zip(C, C[1:]):
     a['end'] = round(min(a['end'], b['lines'][0][0][1] - 0.04), 3)

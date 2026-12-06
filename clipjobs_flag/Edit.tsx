@@ -15,7 +15,7 @@ const WordEl: React.FC<{w: Word; f: number}> = ({w, f}) => {
   const [txt, t, size, flags] = w;
   const since = f - Math.round(t * FPS);
   if (since < 0) return <span style={{fontSize: size, visibility: 'hidden', marginRight: size * 0.16}}>{txt}</span>;
-  const p = interpolate(since, [0, 4], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+  const p = interpolate(since, [0, Math.round(0.13 * FPS)], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
   const acc = flags.includes('acc');
   const col = acc ? ACC : '#ffffff';
   const glow = acc ? `0 0 ${size * 0.16}px rgba(141,255,106,.55)` : `0 0 ${size * 0.13}px rgba(255,255,255,.28)`;
@@ -29,10 +29,10 @@ const WordEl: React.FC<{w: Word; f: number}> = ({w, f}) => {
 
 const Block: React.FC<{b: Blk}> = ({b}) => {
   const f = useCurrentFrame();
-  const t0 = Math.round(b.lines[0][0][1] * FPS) - 1;
+  const t0 = Math.round(((b as any).start ?? b.lines[0][0][1]) * FPS) - 1;
   const t1 = Math.round(b.end * FPS);
   if (f < t0 || f > t1) return null;
-  const out = interpolate(f, [t1 - 3, t1], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const out = interpolate(f, [t1 - Math.round(0.08 * FPS), t1], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{opacity: out}}>
       {b.kind === 'shade' && (
@@ -54,16 +54,28 @@ const Block: React.FC<{b: Blk}> = ({b}) => {
   );
 };
 
+const BLEND = Math.round(0.1 * FPS);  // smooth cut: next shot blends in over 0.1 s with a motion-blur fade
+const ShotLayer: React.FC<{i: number; card: boolean; first: boolean}> = ({i, card, first}) => {
+  const lf = useCurrentFrame();
+  const p = first ? 1 : interpolate(lf, [0, BLEND], [0, 1], {extrapolateRight: 'clamp', easing: Easing.inOut(Easing.quad)});
+  return (
+    <AbsoluteFill style={{opacity: p, filter: p < 1 ? `blur(${(1 - p) * 14}px)` : undefined}}>
+      <OffthreadVideo src={staticFile(`shots/${String(i).padStart(2, '0')}.mp4`)} muted />
+      {card && <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,0) 47%, rgba(4,8,6,.985) 58.5%, rgba(4,8,6,1) 100%)'}} />}
+    </AbsoluteFill>
+  );
+};
+
 export const Edit: React.FC = () => {
   const f = useCurrentFrame();
-  const flash = plan.flash.some((t: number) => f === Math.round(t * FPS));
+  const flash = plan.flash.some((t: number) => f >= Math.round(t * FPS) && f < Math.round(t * FPS) + 2);
   const endPic = Math.round(plan.end_pic * FPS);
   return (
     <AbsoluteFill style={{backgroundColor: 'black'}}>
       <AbsoluteFill style={{filter: flash ? 'invert(1) contrast(1.2)' : undefined}}>
         {plan.shots.map((s: any, i: number) => (
-          <Sequence key={i} from={Math.round(s.at * FPS)} durationInFrames={Math.round((s.at + s.dur) * FPS) - Math.round(s.at * FPS)}>
-            <OffthreadVideo src={staticFile(`shots/${String(i).padStart(2, '0')}.mp4`)} muted />
+          <Sequence key={i} from={Math.round(s.at * FPS)} durationInFrames={Math.round((s.at + s.dur) * FPS) - Math.round(s.at * FPS) + (i < plan.shots.length - 1 ? BLEND : 0)}>
+            <ShotLayer i={i} card={!!s.card} first={i === 0} />
           </Sequence>
         ))}
         {(plan.caps as any[]).filter((b) => b.kind === 'behind').map((b, i) => <Block key={'b' + i} b={b as Blk} />)}
@@ -79,8 +91,11 @@ export const Edit: React.FC = () => {
       </AbsoluteFill>
       {f >= endPic && (
         <AbsoluteFill style={{backgroundColor: 'black', justifyContent: 'center', alignItems: 'center'}}>
-          <div style={{fontFamily: 'Anton', color: '#cfd6d0', fontSize: 46, letterSpacing: 8,
-            opacity: interpolate(f, [endPic, endPic + 6], [0, 0.9], {extrapolateRight: 'clamp'})}}>MCOC</div>
+          <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', fontFamily: 'Anton',
+            opacity: interpolate(f, [endPic, endPic + Math.round(0.15 * FPS)], [0, 1], {extrapolateRight: 'clamp'})}}>
+            <div style={{color: '#ffffff', fontSize: 150, letterSpacing: 14, transform: 'skewX(-9deg)', textShadow: '0 0 30px rgba(141,255,106,.35)'}}>MCOC</div>
+            <div style={{color: ACC, fontSize: 40, letterSpacing: 6, marginTop: 6}}>MARVEL CONTEST OF CHAMPIONS</div>
+          </div>
         </AbsoluteFill>
       )}
       <Audio src={staticFile('mix.wav')} />

@@ -10,34 +10,34 @@ def fade(x, a=0.03, b=0.08):
     n = len(x); fa = int(a * SR); fb = int(b * SR)
     x[:fa] *= np.linspace(0, 1, fa)[:, None]; x[n-fb:] *= np.linspace(1, 0, fb)[:, None]; return x
 vo = np.zeros((N, 2), np.float32); env = np.zeros(N, np.float32)
-G = dict(json.loads(os.environ.get('VOG', '{"5": 1.5, "6": 1.4}')))
+G = dict(json.loads(os.environ.get('VOG', '{"0": 1.5, "1": 1.4, "2": 1.15, "5": 1.5, "6": 1.4}')))
+ST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stems')
+STEM = {'AnniversaryTrailer': ('trail', 18.3), 'Livestream_MCUDoomReveal': ('host', 36.0)}
+INS = float(os.environ.get('INS', '0.12'))
 for i, (src, a, b, at) in enumerate(P['vo']):
-    x = fade(load(src, a, b - a)) * float(G.get(str(i), 1.0))
+    key = os.path.basename(src).split('.')[0]
+    if key in STEM:
+        nm, o = STEM[key]
+        x = load(f'{ST}/{nm}_voc.flac', a - o, b - a)
+        y = load(f'{ST}/{nm}_ins.flac', a - o, b - a); n = min(len(x), len(y)); x = x[:n] + INS * y[:n]
+    else:
+        x = load(src, a, b - a)
+    x = fade(x) * float(G.get(str(i), 1.0))
     s = int(at * SR); e = min(N, s + len(x)); vo[s:e] += x[:e-s]; env[s:e] = 1
 # song: drop of song lands on drop_out
 S0 = P['song_drop'] - P['drop_out']
 song = load(P['song'], S0, P['end'])[:N]
 song = np.pad(song, ((0, N - len(song)), (0, 0)))
-# filtered (lowpass) music under the dialogue intro, opens fully on the action peak and at the drop (fedgratis-style)
-from scipy.signal import butter, sosfiltfilt
-lp = sosfiltfilt(butter(4, 1000, 'low', fs=SR, output='sos'), song, axis=0).astype(np.float32) * 1.25
-t_ = np.arange(N) / SR
-opn = np.zeros(N, np.float32)
-for a, b in P.get('open', [[0, 1.8], [15.4, 18.1], [23.0, 99]]): opn[(t_ >= a) & (t_ < b)] = 1
-opn = np.convolve(opn, np.ones(int(0.08 * SR)) / int(0.08 * SR), mode='same')
-song = song * opn[:, None] + lp * (1 - opn[:, None])
-# duck envelope: under VO -> low, else bed; before drop the bed sits lower (dialogue intro), after drop full
+# level the song itself (its quiet build vs loud drop) so the bed sits at one steady loudness
+w = int(1.5 * SR); pw = np.convolve((song ** 2).mean(1), np.ones(w) / w, mode='same')
+lev = np.sqrt(pw + 1e-9); tgt = np.median(lev)
+lg = np.clip(tgt / lev, 0.5, 3.0); lg = np.convolve(lg, np.ones(w) / w, mode='same')
+song = song * lg[:, None]
+# STEADY music (user: no up-and-down). Constant bed, only a gentle slow duck (-2.5 dB) under the voice.
 t = np.arange(N) / SR
-k = int(0.12 * SR); envs = np.convolve(env, np.ones(k) / k, mode='same')
-SEG = P.get('music_gain', [[0, 1.8, 0.8], [1.8, 15.4, 0.5], [15.4, 18.1, 1.45], [18.1, 23.0, 0.5], [23.0, 99, 0.85]])
-base = np.zeros(N, np.float32)
-for a, b, v in SEG: base[(t >= a) & (t < b)] = v
-base = np.convolve(base, np.ones(int(0.15 * SR)) / int(0.15 * SR), mode='same')
-duck = np.where(t < P['drop_out'], 0.22, 0.30)
-g = base * (1 - envs) + duck * envs
-# silence gap 0.25 s right before the drop (tension), then slam
-for a, b in P.get('gaps', []) + [[P['drop_out'] - 0.28, P['drop_out']]]:
-    gap = (t > a) & (t < b); g[gap] *= 0.05   # hard audio cut (silence) before a hit
+k = int(0.6 * SR); envs = np.convolve(env, np.ones(k) / k, mode='same')
+BED = float(os.environ.get('BED', '0.30'))
+g = BED * (1 - 0.25 * envs)
 # fade out song at end
 g *= np.clip((P['end'] - t) / 1.4, 0, 1)
 mix = vo * 1.0 + song * g[:, None]
