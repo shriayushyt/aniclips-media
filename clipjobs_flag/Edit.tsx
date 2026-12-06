@@ -55,11 +55,11 @@ const Block: React.FC<{b: Blk}> = ({b}) => {
 };
 
 const BLEND = Math.round(0.1 * FPS);  // smooth cut: next shot blends in over 0.1 s with a motion-blur fade
-const ShotLayer: React.FC<{i: number; card: boolean; first: boolean}> = ({i, card, first}) => {
+const ShotLayer: React.FC<{i: number; card: boolean; first: boolean; expo: number}> = ({i, card, first, expo}) => {
   const lf = useCurrentFrame();
   const p = first ? 1 : interpolate(lf, [0, BLEND], [0, 1], {extrapolateRight: 'clamp', easing: Easing.inOut(Easing.quad)});
   return (
-    <AbsoluteFill style={{opacity: p, filter: p < 1 ? `blur(${(1 - p) * 14}px)` : undefined}}>
+    <AbsoluteFill style={{opacity: p, filter: `${p < 1 ? `blur(${(1 - p) * 14}px) ` : ''}brightness(${expo})`}}>
       <OffthreadVideo src={staticFile(`shots/${String(i).padStart(2, '0')}.mp4`)} muted />
       {card && <AbsoluteFill style={{background: 'linear-gradient(to bottom, rgba(0,0,0,0) 47%, rgba(4,8,6,.985) 58.5%, rgba(4,8,6,1) 100%)'}} />}
     </AbsoluteFill>
@@ -75,7 +75,7 @@ export const Edit: React.FC = () => {
       <AbsoluteFill style={{filter: flash ? 'invert(1) contrast(1.2)' : undefined}}>
         {plan.shots.map((s: any, i: number) => (
           <Sequence key={i} from={Math.round(s.at * FPS)} durationInFrames={Math.round((s.at + s.dur) * FPS) - Math.round(s.at * FPS) + (i < plan.shots.length - 1 ? BLEND : 0)}>
-            <ShotLayer i={i} card={!!s.card} first={i === 0} />
+            <ShotLayer i={i} card={!!s.card} first={i === 0} expo={s.expo ?? 1} />
           </Sequence>
         ))}
         {(plan.caps as any[]).filter((b) => b.kind === 'behind').map((b, i) => <Block key={'b' + i} b={b as Blk} />)}
