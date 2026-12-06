@@ -73,7 +73,7 @@ def job(i):
     fr = read(s['src'], s['t'], s['dur'] + TAIL + 0.25)
     n60 = int(round((s['dur'] + TAIL) * FPS))
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(nf), '-i', '-',
-                          '-vf', 'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1', '-frames:v', str(n60),
+                          '-vf', ('minterpolate=fps=60:mi_mode=blend' if s.get('interp') == 'blend' else 'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'), '-frames:v', str(n60),
                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '11', '-pix_fmt', 'yuv420p', f'{OUT}/{i:02d}.mp4'], stdin=subprocess.PIPE)
     for f in fr:
         f = f.copy()

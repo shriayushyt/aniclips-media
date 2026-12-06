@@ -46,6 +46,7 @@ tr(30.00, 42.4)
 END_PIC = 31.70
 END = 32.70
 for i, s in enumerate(S):
+    if i in (6, 7, 10, 13, 16, 17, 18): s['interp'] = 'blend'
     s['dur'] = round((S[i+1]['at'] if i+1 < len(S) else END_PIC) - s['at'], 3)
 
 # VO placements: (src, src_in, src_out, out_at)
