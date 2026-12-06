@@ -26,14 +26,16 @@ def lama():
         from simple_lama_inpainting import SimpleLama; _LAMA = SimpleLama()
     return _LAMA
 
-def cover(f, band, box=None):
+def cover(f, band, box=None, smk=None):
     from PIL import Image
     y0, y1 = int(band[0] * H), int(band[1] * H)
     b = f[y0:y1].copy(); bg = cv2.medianBlur(b, 21)
     diff = np.abs(b.astype(np.int16) - bg.astype(np.int16)).max(2)
     mk = (diff > 22).astype(np.uint8) * 255
     mk = cv2.morphologyEx(mk, cv2.MORPH_CLOSE, np.ones((15, 31), np.uint8)); mk = cv2.dilate(mk, np.ones((17, 17), np.uint8))
-    if box:  # fixed caption box (catches faint fading subtitles the detector misses)
+    if smk is not None:  # per-shot static-glyph mask: only the caption letters, not the moving action around them
+        mk = smk.copy()
+    elif box:  # fixed caption box (catches faint fading subtitles the detector misses)
         bx0, by0, bx1, by1 = box; mk[int(by0 * H) - y0:int(by1 * H) - y0, int(bx0 * W):int(bx1 * W)] = 255
     if mk.max() == 0: return f
     hb = cv2.resize(b, (W // 2, (y1 - y0) // 2), interpolation=cv2.INTER_AREA); hm = cv2.resize(mk, (W // 2, (y1 - y0) // 2), interpolation=cv2.INTER_NEAREST)
@@ -68,16 +70,36 @@ def hdr(f):
     bl = cv2.GaussianBlur(x, (0, 0), 1.1); x = x + SHP * (x - bl)  # crisp sharpen
     return np.clip(x * 255 + 0.5, 0, 255).astype(np.uint8)
 
+def static_mask(fr, band, box):
+    y0, y1 = int(band[0] * H), int(band[1] * H)
+    bx0, by0, bx1, by1 = box; ry0, ry1, rx0, rx1 = int(by0 * H), int(by1 * H), int(bx0 * W), int(bx1 * W)
+    st = np.stack([cv2.cvtColor(x[ry0:ry1, rx0:rx1], cv2.COLOR_BGR2GRAY).astype(np.float32) for x in fr])
+    sd, md = st.std(0), np.median(st, 0)
+    m = ((sd < 14) & (md > 120)).astype(np.uint8) * 255          # bright + still = burned-in letters
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    m = cv2.dilate(m, np.ones((9, 9), np.uint8))                  # include the dark letter shadow
+    out = np.zeros((y1 - y0, W), np.uint8); out[ry0 - y0:ry1 - y0, rx0:rx1] = m
+    return out
+
+def deline(f, bands):
+    mk = np.zeros(f.shape[:2], np.uint8); x = f.astype(np.int16)
+    gold = ((x[..., 2] > 90) & (x[..., 1] > 60) & (x[..., 2] > x[..., 0] + 35)).astype(np.uint8)
+    for y0, y1 in bands: mk[y0:y1] = gold[y0:y1]
+    mk = cv2.dilate(mk * 255, np.ones((5, 5), np.uint8))
+    return cv2.inpaint(f, mk, 4, cv2.INPAINT_TELEA)
+
 def job(i):
     s = P['shots'][i]; nf = native_fps(s['src'])
     fr = read(s['src'], s['t'], s['dur'] + TAIL + 0.25)
     n60 = int(round((s['dur'] + TAIL) * FPS))
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(nf), '-i', '-',
-                          '-vf', ('minterpolate=fps=60:mi_mode=blend' if s.get('interp') == 'blend' else 'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'), '-frames:v', str(n60),
+                          '-vf', ('fps=60' if s.get('interp') == 'dup' else 'minterpolate=fps=60:mi_mode=blend' if s.get('interp') == 'blend' else 'minterpolate=fps=60:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'), '-frames:v', str(n60),
                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '11', '-pix_fmt', 'yuv420p', f'{OUT}/{i:02d}.mp4'], stdin=subprocess.PIPE)
+    smk = static_mask(fr, s['cover'], s['box']) if s.get('box') and s.get('cover') else None
     for f in fr:
         f = f.copy()
-        if s.get('cover'): f = cover(f, s['cover'], s.get('box'))
+        if s.get('cover'): f = cover(f, s['cover'], s.get('box'), smk)
+        if s.get('lines'): f = deline(f, s['lines'])
         try: p.stdin.write(hdr(f).tobytes())
         except BrokenPipeError: break
     try: p.stdin.close()

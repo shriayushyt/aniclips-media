@@ -45,7 +45,7 @@ const Block: React.FC<{b: Blk}> = ({b}) => {
         ...(b.align === 'left' ? {left: b.x * plan.W, alignItems: 'flex-start'} : b.align === 'right' ? {right: (1 - b.x) * plan.W, alignItems: 'flex-end'} : {left: 0, width: plan.W, alignItems: 'center'}),
         display: 'flex', flexDirection: 'column', fontFamily: 'Anton', lineHeight: 0.9, letterSpacing: 1}}>
         {b.lines.map((ln, i) => (
-          <div key={i} style={{display: 'flex', alignItems: 'baseline', justifyContent: b.align === 'left' ? 'flex-start' : b.align === 'right' ? 'flex-end' : 'center', transform: 'skewX(-9deg)', whiteSpace: 'nowrap'}}>
+          <div key={i} style={{marginTop: ((b as any).gap?.[i] ?? 0), display: 'flex', alignItems: 'baseline', justifyContent: b.align === 'left' ? 'flex-start' : b.align === 'right' ? 'flex-end' : 'center', transform: 'skewX(-9deg)', whiteSpace: 'nowrap'}}>
             {ln.map((w, j) => <WordEl key={j} w={w as Word} f={f} />)}
           </div>
         ))}
