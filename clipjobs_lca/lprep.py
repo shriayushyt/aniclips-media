@@ -7,7 +7,7 @@ sys.path.insert(0, '/mnt/project-files/clipjobs/mcoc/flag')
 import prep60 as p6
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = json.load(open(os.path.join(HERE, os.environ.get('PLAN', 'plan.json'))))
-OUT = '/home/user/lca/public/' + P.get('dir', 'shots'); os.makedirs(OUT, exist_ok=True)
+OUT = '/home/user/lca/public/' + P.get('dir', 'u_shots'); os.makedirs(OUT, exist_ok=True)
 FPS = 60; TAIL = 0.15
 GOLD = float(os.environ.get('GOLD', '0.80'))
 TINT = np.array([0.34, 0.68, 1.0], np.float32)          # BGR amber
