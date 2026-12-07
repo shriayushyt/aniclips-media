@@ -13,10 +13,15 @@ Promise.all([
   new FontFace('Anton', `url(${staticFile('fonts/Anton-Regular.ttf')})`).load(),
   new FontFace('Inter', `url(${staticFile('fonts/inter-latin-600-normal.woff2')})`, {weight: '600'}).load(),
   new FontFace('Inter', `url(${staticFile('fonts/inter-latin-800-normal.woff2')})`, {weight: '800'}).load(),
+  new FontFace('Mont', `url(${staticFile('fonts/montserrat-latin-800-normal.woff2')})`, {weight: '800'}).load(),
+  new FontFace('Mont', `url(${staticFile('fonts/montserrat-latin-900-italic.woff2')})`, {weight: '900', style: 'italic'}).load(),
+  new FontFace('Mont', `url(${staticFile('fonts/montserrat-latin-900-normal.woff2')})`, {weight: '900'}).load(),
+  new FontFace('Orb', `url(${staticFile('fonts/orbitron-latin-900-normal.woff2')})`, {weight: '900'}).load(),
+  new FontFace('Bebas', `url(${staticFile('fonts/bebas-neue-latin-400-normal.woff2')})`).load(),
 ]).then((fs) => { fs.forEach((f) => (document as any).fonts.add(f)); continueRender(fh); });
 
 type Shot = {at: number; dur: number; whip?: number};
-type Kw = {at: number; until: number; conn: string; word: string; color: string; cont: boolean};
+type Kw = {at: number; until: number; conn: string; word: string; color: string; cont: boolean; style?: string};
 type Fx = {k: string; at: number; d: number; c?: string};
 const SH = plan.shots as Shot[];
 const KW = plan.kw as Kw[];
@@ -58,27 +63,104 @@ const Header: React.FC = () => {
 };
 
 // ---------- huge extruded keyword + small white connector ----------
-const Word: React.FC<{text: string; color: string; lf: number; dur: number; exit: boolean}> = ({text, color, lf, dur, exit}) => {
-  const e = spring({frame: lf, fps: FPS, durationInFrames: 10, config: {mass: 0.55, stiffness: 240, damping: 14}});
-  const x = exit ? interpolate(lf, [dur - 6, dur], [0, 1], cl) : 0;
-  const op = interpolate(lf, [-2, 0], [0, 1], cl) * (1 - x);
-  const sc = interpolate(e, [0, 1], [0.72, 1.0]) * (1 - 0.06 * x);
-  const y = interpolate(e, [0, 1], [54, 0]) + x * 14;
-  const burst = interpolate(lf, [0, 3, 10], [1.8, 1.8, 1], cl);
-  const lines = text.split('\n'); const longest = Math.max(...lines.map((l) => l.length));
-  const fs = longest > 9 ? 150 : longest > 6 ? 175 : 200;
-  const base: React.CSSProperties = {fontFamily: 'Anton', fontSize: fs, lineHeight: 0.86, letterSpacing: '-0.01em', textAlign: 'center', whiteSpace: 'pre', margin: 0, textTransform: 'uppercase'};
-  const D = 8;
+
+// ---------- reference caption styles ----------
+// neon  = small white boxed label + wide italic techno word, neon outline + glow + underline bar
+// typer = condensed gold-orange letters revealed one by one in random order + caret + watermark
+// fire  = small wide white caps over big black-italic word with orange->yellow fire gradient + glow
+// foil  = gold-foil textured heavy condensed text, left-aligned lower-left
+// chev  = small white line, then big yellow italic word with >> chevrons and dotted underline, left-aligned
+const pop = (lf: number) => spring({frame: lf, fps: FPS, durationInFrames: 9, config: {mass: 0.5, stiffness: 260, damping: 15}});
+const fitFs = (t: string, maxW: number, k: number, cap: number) => Math.min(cap, Math.floor(maxW / (Math.max(...t.split('\n').map((l) => l.length)) * k)));
+const Caret: React.FC<{f: number; h: number; c?: string}> = ({f, h, c = '#fff'}) => (
+  <span style={{display: 'inline-block', width: Math.max(4, h * 0.06), height: h, background: c, marginLeft: h * 0.08, opacity: Math.floor(f / 9) % 2 ? 0 : 1, verticalAlign: 'middle'}} />
+);
+
+const Neon: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, clf, out}) => {
+  const e = pop(lf), lq = pop(clf);
+  const fs = fitFs(k.word, W - 120, 0.82, 150);
+  const g = k.color;
   return (
-    <div style={{position: 'relative', opacity: op, transform: `translateY(${y}px) scale(${sc})`}}>
-      <div style={{...base, position: 'absolute', inset: 0, color, opacity: 0.35 * burst, filter: 'blur(18px)', transform: 'scale(1.03)'}}>{text}</div>
-      <div style={{...base, position: 'absolute', inset: 0, color, opacity: 0.14 * burst, filter: 'blur(42px)'}}>{text}</div>
-      {Array.from({length: D}, (_, j) => D - j).map((d) => (
-        <div key={d} style={{...base, position: 'absolute', left: d * 1.6, top: d * 1.8, color: shade(color, d > 6 ? 0.16 : 0.34), WebkitTextStroke: `2px ${shade(color, 0.08)}`}}>{text}</div>
-      ))}
-      <div style={{...base, position: 'relative', color, WebkitTextStroke: '3px #0d120c',
-        backgroundImage: `linear-gradient(180deg, #ffffff 0%, ${color} 38%, ${shade(color, 0.78)} 100%)`, WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
-        filter: `drop-shadow(0 0 ${14 * burst}px ${color})`}}>{text}</div>
+    <div style={{position: 'absolute', left: 0, width: W, top: 1040, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
+      {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 40, letterSpacing: 6, color: '#0b0b0b', background: '#fff', padding: '6px 18px 4px', textTransform: 'uppercase',
+        transform: `scaleX(${lq})`, marginBottom: 18, boxShadow: '0 0 18px rgba(255,255,255,.35)'}}>{k.conn}</div>}
+      {k.word && <div style={{position: 'relative', transform: `skewX(-10deg) scale(${interpolate(e, [0, 1], [1.35, 1])})`, opacity: e}}>
+        <div style={{fontFamily: 'Orb', fontWeight: 900, fontSize: fs, lineHeight: 1, letterSpacing: 4, whiteSpace: 'pre', textAlign: 'center',
+          color: 'rgba(8,14,6,.55)', WebkitTextStroke: `${fs * 0.035}px ${g}`,
+          filter: `drop-shadow(0 0 6px ${g}) drop-shadow(0 0 22px ${g}) drop-shadow(0 0 48px ${g}88)`}}>{k.word}</div>
+        <div style={{height: 12, marginTop: 14, background: g, width: `${interpolate(lf, [3, 13], [0, 100], cl)}%`, boxShadow: `0 0 18px ${g}, 0 0 40px ${g}`, marginLeft: 'auto', marginRight: 'auto'}} />
+      </div>}
+    </div>
+  );
+};
+
+const Typer: React.FC<{k: Kw; lf: number; clf: number; out: number; f: number}> = ({k, lf, clf, out, f}) => {
+  const word = k.word.toUpperCase();
+  const fs = fitFs(word, W - 140, 0.46, 260);
+  const order = word.split('').map((_, j) => j).sort((a, b) => random(word + a) - random(word + b));
+  const shown = new Set(order.slice(0, Math.floor(lf / 1.5) + 1));
+  const cn = k.conn.toUpperCase(), cshown = Math.min(cn.length, Math.floor(clf / 1.2) + 1);
+  return (
+    <div style={{position: 'absolute', left: 0, width: W, top: 980, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
+      {k.conn && <div style={{fontFamily: 'Bebas', fontSize: 96, letterSpacing: 4, color: '#fff', textShadow: '0 3px 10px rgba(0,0,0,.9)', whiteSpace: 'pre'}}>
+        {cn.slice(0, cshown)}{!k.word && <Caret f={f} h={78} />}</div>}
+      {k.word && <div style={{fontFamily: 'Bebas', fontSize: fs, lineHeight: 0.92, letterSpacing: 2, whiteSpace: 'pre', textAlign: 'center',
+        backgroundImage: 'linear-gradient(180deg,#fff3b0 0%,#ffc43a 40%,#ff7a12 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
+        filter: 'drop-shadow(0 4px 0 #5a2200) drop-shadow(0 0 20px rgba(255,140,20,.55))'}}>
+        {word.split('').map((ch, j) => <span key={j} style={{opacity: shown.has(j) || ch === ' ' ? 1 : 0}}>{ch}</span>)}
+        <span style={{WebkitTextFillColor: '#fff'}}><Caret f={f} h={fs * 0.7} /></span></div>}
+      <div style={{marginTop: 18, fontFamily: 'Mont', fontWeight: 800, fontSize: 30, letterSpacing: 6, color: 'rgba(255,255,255,.85)', textShadow: '0 2px 6px #000'}}>| #MCOC</div>
+    </div>
+  );
+};
+
+const Fire: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, clf, out}) => {
+  const e = pop(lf), cq = interpolate(clf, [0, 6], [0, 1], {...cl, easing: Easing.out(Easing.cubic)});
+  const fs = fitFs(k.word, W - 110, 0.78, 200);
+  const burst = interpolate(lf, [0, 4, 12], [1.7, 1.7, 1], cl);
+  return (
+    <div style={{position: 'absolute', left: 0, width: W, top: 1010, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
+      {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 46, letterSpacing: 9, color: '#fff', textTransform: 'uppercase', opacity: cq,
+        transform: `translateY(${(1 - cq) * 16}px)`, textShadow: '0 2px 8px rgba(0,0,0,.95)', marginBottom: 6}}>{k.conn}</div>}
+      {k.word && <div style={{fontFamily: 'Mont', fontWeight: 900, fontStyle: 'italic', fontSize: fs, lineHeight: 1.0, letterSpacing: -2, whiteSpace: 'pre', textAlign: 'center',
+        backgroundImage: 'linear-gradient(180deg,#fff6a8 0%,#ffd21f 30%,#ff8a00 62%,#e02b00 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
+        WebkitTextStroke: '3px #1a0500', transform: `scale(${interpolate(e, [0, 1], [0.7, 1])})`, opacity: interpolate(lf, [-1, 1], [0, 1], cl),
+        filter: `drop-shadow(0 6px 0 #2a0800) drop-shadow(0 0 ${16 * burst}px rgba(255,120,0,.8)) drop-shadow(0 0 ${40 * burst}px rgba(255,60,0,.45))`}}>{k.word}</div>}
+    </div>
+  );
+};
+
+const Foil: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, clf, out}) => {
+  const e = pop(lf), cq = interpolate(clf, [0, 6], [0, 1], cl);
+  const fs = fitFs(k.word, W - 150, 0.5, 230);
+  const sweep = interpolate(lf, [0, 24], [-60, 160], cl);
+  return (
+    <div style={{position: 'absolute', left: 80, width: W - 140, top: 1060, opacity: 1 - out}}>
+      {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 44, letterSpacing: 4, color: '#fff', textTransform: 'uppercase', opacity: cq, textShadow: '0 2px 8px #000'}}>{k.conn}</div>}
+      {k.word && <div style={{fontFamily: 'Anton', fontSize: fs, lineHeight: 0.9, whiteSpace: 'pre', textTransform: 'uppercase',
+        backgroundImage: `linear-gradient(100deg, transparent ${sweep - 12}%, rgba(255,255,255,.95) ${sweep}%, transparent ${sweep + 12}%), linear-gradient(180deg,#fff1b8 0%,#e8b64a 22%,#9c6a12 48%,#f6d77a 63%,#b07a1c 82%,#6b4407 100%)`,
+        WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', WebkitTextStroke: '2px #3a2402',
+        transform: `translateX(${interpolate(e, [0, 1], [-80, 0])}px)`, opacity: e,
+        filter: 'drop-shadow(0 5px 0 #2b1a00) drop-shadow(0 0 18px rgba(255,200,80,.35))'}}>{k.word}</div>}
+    </div>
+  );
+};
+
+const Chev: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, clf, out}) => {
+  const e = pop(lf), cq = interpolate(clf, [0, 6], [0, 1], cl);
+  const fs = fitFs(k.word, W - 260, 0.74, 170);
+  return (
+    <div style={{position: 'absolute', left: 70, width: W - 120, top: 1040, opacity: 1 - out}}>
+      {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 50, color: '#fff', opacity: cq, transform: `translateX(${(1 - cq) * -30}px)`, textShadow: '0 2px 8px #000', marginBottom: 4}}>{k.conn}</div>}
+      {k.word && <div style={{display: 'flex', alignItems: 'center', opacity: e, transform: `translateX(${interpolate(e, [0, 1], [-120, 0])}px)`}}>
+        <div style={{fontFamily: 'Mont', fontWeight: 900, fontStyle: 'italic', fontSize: fs * 0.62, color: '#ffd21f', marginRight: 16, letterSpacing: -12,
+          opacity: 0.5 + 0.5 * Math.abs(Math.sin(lf / 4)), filter: 'drop-shadow(0 0 10px rgba(255,210,31,.7))'}}>{'>>'}</div>
+        <div>
+          <div style={{fontFamily: 'Mont', fontWeight: 900, fontStyle: 'italic', fontSize: fs, lineHeight: 1, letterSpacing: -2, whiteSpace: 'pre', color: '#ffd21f',
+            WebkitTextStroke: '2px #1d1400', filter: 'drop-shadow(0 5px 0 #000) drop-shadow(0 0 16px rgba(255,200,0,.45))'}}>{k.word}</div>
+          <div style={{height: 10, marginTop: 10, width: `${interpolate(lf, [2, 12], [0, 100], cl)}%`, backgroundImage: 'radial-gradient(circle, #ffd21f 45%, transparent 50%)', backgroundSize: '22px 10px'}} />
+        </div>
+      </div>}
     </div>
   );
 };
@@ -88,23 +170,54 @@ const Keywords: React.FC = () => {
   const i = KW.findIndex((k) => t >= k.at && t < k.until); if (i < 0) return null;
   const k = KW[i], lf = f - fr(k.at), dur = fr(k.until) - fr(k.at);
   if (!k.word && !k.conn) return null;
-  const nxt = KW[i + 1]; const exit = !(nxt && nxt.cont && Math.abs(nxt.at - k.until) < 0.01) && !(nxt && nxt.word && !k.word);
-  // connector: animates only when it first appears
+  const nxt = KW[i + 1]; const exit = !(nxt && nxt.cont && Math.abs(nxt.at - k.until) < 0.01) && !(nxt && nxt.word && !k.word && nxt.conn === k.conn);
   let c0 = i; while (c0 > 0 && KW[c0].cont) c0--;
   const clf = f - fr(KW[c0].at);
-  const cq = interpolate(clf, [0, 5], [0, 1], {...cl, easing: Easing.out(Easing.cubic)});
-  const cx = exit ? interpolate(lf, [dur - 6, dur], [0, 1], cl) : 0;
+  const out = exit ? interpolate(lf, [dur - 5, dur], [0, 1], cl) : 0;
+  const st = k.style || 'fire';
+  const p = {k, lf, clf, out};
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
-      <div style={{position: 'absolute', left: 0, width: W, top: 1000, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-        {k.conn && (
-          <div style={{fontFamily: 'Inter', fontWeight: 800, fontSize: 56, color: '#fff', marginBottom: 12, letterSpacing: 0.5,
-            textShadow: '0 2px 6px rgba(0,0,0,.9), 0 0 18px rgba(0,0,0,.6)', opacity: cq * (1 - cx), transform: `translateY(${(1 - cq) * 18}px)`}}>{k.conn}</div>
-        )}
-        {k.word && <Word key={i} text={k.word} color={k.color} lf={lf} dur={dur} exit={exit} />}
-      </div>
+      {st === 'neon' && <Neon {...p} />}
+      {st === 'typer' && <Typer {...p} f={f} />}
+      {st === 'fire' && <Fire {...p} />}
+      {st === 'foil' && <Foil {...p} />}
+      {st === 'chev' && <Chev {...p} />}
     </AbsoluteFill>
   );
+};
+
+// ---------- drop: radial speed-line burst + floating picture-in-picture insets ----------
+const Burst: React.FC = () => {
+  const f = useCurrentFrame(); const B = ((plan as any).burst ?? []) as number[][];
+  const b = B.find(([a, d]) => f >= fr(a) && f < fr(a + d)); if (!b) return null;
+  const q = (f - fr(b[0])) / (fr(b[0] + b[1]) - fr(b[0]));
+  const op = interpolate(q, [0, 0.08, 0.7, 1], [0, 0.85, 0.6, 0], cl);
+  const rays = Array.from({length: 48}, (_, j) => { const a0 = j * 7.5 + random('ray' + j) * 3; return `rgba(255,${140 + Math.round(random('c' + j) * 80)},0,.9) ${a0}deg ${a0 + 1.6 + random('w' + j) * 1.8}deg, transparent ${a0 + 3.6}deg ${a0 + 7.5}deg`; }).join(',');
+  return (
+    <AbsoluteFill style={{pointerEvents: 'none', opacity: op, mixBlendMode: 'screen'}}>
+      <AbsoluteFill style={{background: `conic-gradient(from ${f * 2}deg at 50% 52%, ${rays})`, WebkitMaskImage: 'radial-gradient(circle at 50% 52%, transparent 16%, #000 48%)',
+        transform: `scale(${1 + q * 0.25})`}} />
+      <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 52%, rgba(255,150,20,.0) 20%, rgba(255,90,0,.35) 75%)'}} />
+    </AbsoluteFill>
+  );
+};
+const Pip: React.FC = () => {
+  const f = useCurrentFrame(); const PP = ((plan as any).pip ?? []) as {at: number; d: number; src: number; x: number; y: number; w: number; h: number}[];
+  return (<>{PP.map((p, j) => {
+    if (f < fr(p.at) || f >= fr(p.at + p.d)) return null;
+    let si = 0; SH.forEach((s: any, n) => { if (Math.abs(s.t - p.src) < Math.abs((SH as any)[si].t - p.src)) si = n; });
+    const s: any = SH[si]; const lf = f - fr(p.at); const e = pop(lf);
+    const out = interpolate(lf, [fr(p.d) - 5, fr(p.d)], [0, 1], cl);
+    return (
+      <div key={j} style={{position: 'absolute', left: p.x, top: p.y + Math.sin(lf / 6) * 10, width: p.w, height: p.h, overflow: 'hidden', border: '6px solid #fff',
+        boxShadow: '0 0 0 3px #ff8a00, 0 18px 40px rgba(0,0,0,.7)', transform: `rotate(${j ? 4 : -5}deg) scale(${e * (1 - out * 0.3)})`, opacity: 1 - out}}>
+        <Sequence from={fr(p.at)} layout="none">
+          <OffthreadVideo src={staticFile(`${plan.dir}/${String(si).padStart(2, '0')}.mp4`)} muted startFrom={Math.max(0, fr(p.src - s.t))}
+            style={{width: p.w, height: p.w * 16 / 9, marginTop: -(p.w * 16 / 9 - p.h) / 2}} />
+        </Sequence>
+      </div>);
+  })}</>);
 };
 
 // ---------- end card ----------
@@ -174,6 +287,8 @@ export const Uad: React.FC = () => {
           </Sequence>
         ))}
         <AbsoluteFill style={{pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,.42) 100%)'}} />
+        <Burst />
+        <Pip />
         {f < endPic && <Keywords />}
         {f >= endPic && <EndCard />}
         <Lower />
