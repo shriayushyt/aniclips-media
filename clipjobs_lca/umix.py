@@ -13,10 +13,13 @@ def fade(x, a=0.03, b=0.10):
 VOF = P.get('vof', os.path.join(HERE, 'voice_full.flac'))
 vo = np.zeros((N, 2), np.float32); env = np.zeros(N, np.float32)
 VOG = float(os.environ.get('VOG', str(P.get('vog', 1.5))))
-for a, b, at in P['vo']:
-    x = fade(load(VOF, a, b - a)) * VOG
+for v in P['vo']:
+    a, b, at = v[:3]
+    x = fade(load(v[3] if len(v) > 3 else VOF, a, b - a)) * VOG
     s = int(at * SR); e = min(N, s + len(x)); vo[s:e] += x[:e - s]; env[s:e] = 1
-song = load(P['song'], P['song_t0'], P['end'] + 0.5)[:N]; song = np.pad(song, ((0, max(0, N - len(song))), (0, 0)))
+song = load(P['song'], P['song_t0'], P['end'] + 0.5)
+if P['song_t0'] < 0: song = np.concatenate([np.zeros((int(-P['song_t0'] * SR), 2), np.float32), song])
+song = song[:N]; song = np.pad(song, ((0, max(0, N - len(song))), (0, 0)))
 k = int(0.6 * SR); c = np.concatenate([[0], np.cumsum(env)]); idx = np.arange(N)
 envs = (c[np.clip(idx + k // 2, 0, N)] - c[np.clip(idx - k // 2, 0, N)]) / k
 BED = float(os.environ.get('BED', '0.65'))
@@ -27,7 +30,8 @@ SFX = '/mnt/project-files/clipper/sfx/'
 for f, at, gain in P.get('sfx', []):
     x = load(SFX + f, 0, 6) * gain; s = int(at * SR); e = min(N, s + len(x)); mix[s:e] += x[:e - s]
 fo = int(0.5 * SR); mix[N - fo:] *= np.linspace(1, 0, fo)[:, None]
-for a, b, at in P['vo']:
+for v in P['vo']:
+    a, b, at = v[:3]
     s, e = int(at * SR), int((at + b - a) * SR)
     rv = np.sqrt((vo[s:e] ** 2).mean()); rm = np.sqrt(((song * g[:, None])[s:e] ** 2).mean())
     print('VO@%.2f voice/music %.1f dB' % (at, 20 * np.log10(rv / rm)))
