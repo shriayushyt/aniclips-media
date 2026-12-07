@@ -59,12 +59,13 @@ const Intro: React.FC = () => {
     if (t > a && t < b) vel = Math.sin(((t - a) / 0.30) * Math.PI);
   });
   cx += interpolate(t, [0, 7], [0, 60]);           // slow drift
-  const zoom = interpolate(t, [0, 0.5], [2.35, 1], {...cl, easing: Easing.out(Easing.cubic)});
+  const zoom = interpolate(t, [0, 0.1], [1.25, 1], {...cl, easing: Easing.out(Easing.cubic)});
+  const zblur = interpolate(t, [0, 0.1], [12, 0], cl);
   const fadeOut = interpolate(t, [T.streak - 0.18, T.streak], [1, 0], cl);
   return (
     <AbsoluteFill style={{background: BG, opacity: fadeOut}}>
       <Dust n={170} seed="i" dx={-cx * 0.25} />
-      <AbsoluteFill style={{transform: `scale(${zoom})`, transformOrigin: `${W / 2}px 760px`, filter: vel > 0.02 ? `blur(${vel * 16}px)` : undefined}}>
+      <AbsoluteFill style={{transform: `scale(${zoom})`, transformOrigin: `${W / 2}px 760px`, filter: vel > 0.02 || zblur > 0 ? `blur(${vel * 16 + zblur}px)` : undefined}}>
         <div style={{position: 'absolute', left: -cx, top: 0, width: SP * cards.length + 2000, height: H}}>
           {/* timeline */}
           <div style={{position: 'absolute', left: -1000, top: 178, width: SP * cards.length + 3000, height: 5,
@@ -91,8 +92,11 @@ const Intro: React.FC = () => {
                   </Sequence>
                   {((plan as any).alts ?? []).filter((x: any) => x.card === c.id).map((x: any) => (
                     <Sequence key={x.id} from={fr(x.at)} layout="none">
-                      <AbsoluteFill><OffthreadVideo src={staticFile(`${(plan as any).dir ?? 'shots'}/${x.id}.mp4`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /></AbsoluteFill>
-                      <AbsoluteFill style={{background: '#fff4d6', opacity: interpolate(t, [x.at, x.at + 0.12], [0.7, 0], cl)}} />
+                      {(() => { const q = interpolate(t, [x.at, x.at + 0.167], [0, 1], {...cl, easing: Easing.out(Easing.cubic)}); return (<>
+                      <svg width="0" height="0" style={{position: 'absolute'}}><filter id={`sw${x.id}`}><feGaussianBlur stdDeviation={`${(1 - q) * 30} 0`} /></filter></svg>
+                      <AbsoluteFill style={{transform: `translateX(${(1 - q) * 100}%)`, filter: q < 1 ? `url(#sw${x.id})` : undefined}}><OffthreadVideo src={staticFile(`${(plan as any).dir ?? 'shots'}/${x.id}.mp4`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /></AbsoluteFill>
+                      <AbsoluteFill style={{mixBlendMode: 'screen', opacity: 0.3 * Math.sin(q * Math.PI), background: 'linear-gradient(90deg, rgba(255,210,120,0) 20%, #ffe2a0 50%, rgba(255,210,120,0) 80%)', filter: 'blur(8px)'}} />
+                      </>); })()}
                     </Sequence>
                   ))}
                 </div>
@@ -385,6 +389,27 @@ const EndCard: React.FC = () => {
   );
 };
 
+// ---------- reference-copied punctuation effects (plan.fx) ----------
+const FXL = ((plan as any).fx ?? []) as {k: string; at: number; d: number}[];
+const fxK = (f: number, k: string) => { let v = 0; FXL.forEach((e) => { if (e.k !== k) return; const s = fr(e.at); if (f >= s && f < s + e.d) v = Math.max(v, (f - s + 1) / e.d); }); return v; };
+const fxFilter = (f: number) => {
+  let flt = '', tf = '';
+  const pop = fxK(f, 'pop'); if (pop) { const m = Math.sin(pop * Math.PI); tf = `scale(${1 + 0.06 * m})`; flt += `blur(${m * 10}px) `; }
+  const burn = fxK(f, 'burn'); if (burn) { const m = Math.sin(burn * Math.PI); flt += `contrast(${1 + m * 5}) brightness(${1 - m * 0.55}) `; }
+  const sil = fxK(f, 'sil'); if (sil) flt += `contrast(${1 + sil * 5}) brightness(${1 - sil * 0.92}) `;
+  const fl = fxK(f, 'flick'); if (fl && fl < 0.9) flt += (Math.floor(fl * 11) % 3 === 0 ? 'contrast(1) brightness(1) ' : `contrast(5) brightness(${0.35 + fl * 0.5}) `);
+  return {filter: flt, transform: tf};
+};
+const Grain: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{pointerEvents: 'none', mixBlendMode: 'overlay', opacity: 0.12}}>
+      <svg width={W} height={H}><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed={f % 97} /><feColorMatrix type="saturate" values="0" /></filter>
+        <rect width={W} height={H} filter="url(#gr)" /></svg>
+    </AbsoluteFill>
+  );
+};
+
 export const Lca: React.FC = () => {
   const f = useCurrentFrame();
   const shots = plan.shots as any[];
@@ -396,7 +421,7 @@ export const Lca: React.FC = () => {
       {f >= fr(T.lights) && f < fr(T.green) && <Lights />}
       {f >= fr(T.cam) && f < fr(T.action) + fr(0.35) && <Camera />}
       <Green />
-      <AbsoluteFill style={{filter: f >= fr(T.action) ? 'hue-rotate(88deg) saturate(1.15)' : undefined}}>
+      {(() => { const fx = fxFilter(f); const tear = fxK(f, 'tear'); const montage = (<>
       {f >= fr(T.dissolve) && f < endPic && <AbsoluteFill style={{background: BG}}><Dust n={120} seed="z" rise={14} /></AbsoluteFill>}
       {shots.map((s, i) => (
         <Sequence key={i} from={fr(s.at)} durationInFrames={fr(s.at + s.dur) - fr(s.at) + (i < shots.length - 1 ? BLEND : 0)}>
@@ -404,7 +429,7 @@ export const Lca: React.FC = () => {
         </Sequence>
       ))}
       {f >= fr(T.action) && f < endPic && (
-        <AbsoluteFill style={{pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,5,0,.55) 100%)'}} />
+        <AbsoluteFill style={{pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,5,0,.4) 100%)'}} />
       )}
       {f >= fr(T.action) && f < endPic && <Dust n={50} seed="m" op={0.35} rise={10} />}
       <Burst />
@@ -412,7 +437,13 @@ export const Lca: React.FC = () => {
       <Dissolve />
       {f >= endPic && <EndCard />}
       <ActionFlash />
-      </AbsoluteFill>
+      </>); const base = f >= fr(T.action) ? 'hue-rotate(88deg) saturate(1.15) ' : '';
+      return (<>
+        <AbsoluteFill style={{filter: (base + fx.filter) || undefined, transform: fx.transform || undefined}}>{montage}</AbsoluteFill>
+        {tear > 0 && <AbsoluteFill style={{filter: base || undefined, clipPath: `inset(${38 + (f % 3) * 7}% 0 ${57 - (f % 3) * 7}% 0)`, transform: `translateX(${f % 2 ? 14 : -12}px)`}}>{montage}</AbsoluteFill>}
+      </>); })()}
+      {f >= fr(6.917) && f < fr(6.917) + 2 && <AbsoluteFill style={{background: '#F6D27A'}} />}
+      <Grain />
       <Hud from={T.green} to={T.action + 0.6} />
       <Audio src={staticFile((plan as any).mix ?? 'mix.wav')} />
     </AbsoluteFill>
