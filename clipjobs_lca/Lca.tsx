@@ -89,6 +89,12 @@ const Intro: React.FC = () => {
                   <Sequence from={fr(Math.max(0, c.at - 0.35))} layout="none">
                     <OffthreadVideo src={staticFile(`${(plan as any).dir ?? 'shots'}/${c.id}.mp4`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
                   </Sequence>
+                  {((plan as any).alts ?? []).filter((x: any) => x.card === c.id).map((x: any) => (
+                    <Sequence key={x.id} from={fr(x.at)} layout="none">
+                      <AbsoluteFill><OffthreadVideo src={staticFile(`${(plan as any).dir ?? 'shots'}/${x.id}.mp4`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} /></AbsoluteFill>
+                      <AbsoluteFill style={{background: '#fff4d6', opacity: interpolate(t, [x.at, x.at + 0.12], [0.7, 0], cl)}} />
+                    </Sequence>
+                  ))}
                 </div>
                 <div style={{position: 'absolute', left: x0 - 520, width: 1040, top: ctop + chh + 34, textAlign: 'center', fontFamily: 'Cinzel', fontWeight: 800,
                   fontSize: c.name.length > 14 ? 58 : 76, letterSpacing: 3, opacity: nameIn, ...GOLD_TEXT}}>{c.name}</div>
@@ -259,8 +265,18 @@ const ShotLayer: React.FC<{i: number; first: boolean; win: boolean; expo: number
   const n = first ? fr(0.35) : BLEND;
   const p = interpolate(lf, [0, n], [0, 1], {...cl, easing: Easing.inOut(Easing.quad)});
   const src = staticFile(`${(plan as any).dir ?? 'shots'}/${String(i).padStart(2, '0')}.mp4`);
+  // reference-style whip: directional motion smear + short slide on each cut (alternating axis)
+  const hor = i % 2 === 0, k = 1 - p, sm = first ? 0 : k * 46;
+  const slide = first ? 0 : k * 70 * (i % 4 < 2 ? 1 : -1);
   return (
-    <AbsoluteFill style={{opacity: p, filter: `${p < 1 ? `blur(${(1 - p) * (first ? 26 : 14)}px) ` : ''}brightness(${expo}) contrast(${con})`}}>
+    <AbsoluteFill style={{opacity: first ? p : Math.min(1, p * 1.6),
+      transform: slide ? (hor ? `translateX(${slide}px)` : `translateY(${slide}px)`) : undefined,
+      filter: `${first && p < 1 ? `blur(${k * 26}px) ` : ''}${!first && p < 1 ? `url(#mb${i}) ` : ''}brightness(${expo}) contrast(${con})`}}>
+      {!first && (
+        <svg width="0" height="0" style={{position: 'absolute'}}>
+          <filter id={`mb${i}`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation={hor ? `${sm} 0` : `0 ${sm}`} /></filter>
+        </svg>
+      )}
       {win ? (
         <AbsoluteFill style={{background: BG}}>
           <Dust n={90} seed={'w' + i} op={0.8} rise={12} />
@@ -380,7 +396,7 @@ export const Lca: React.FC = () => {
       {f >= fr(T.lights) && f < fr(T.green) && <Lights />}
       {f >= fr(T.cam) && f < fr(T.action) + fr(0.35) && <Camera />}
       <Green />
-      <AbsoluteFill style={{filter: f >= fr(T.action) ? 'hue-rotate(88deg) saturate(1.3)' : undefined}}>
+      <AbsoluteFill style={{filter: f >= fr(T.action) ? 'hue-rotate(88deg) saturate(1.15)' : undefined}}>
       {f >= fr(T.dissolve) && f < endPic && <AbsoluteFill style={{background: BG}}><Dust n={120} seed="z" rise={14} /></AbsoluteFill>}
       {shots.map((s, i) => (
         <Sequence key={i} from={fr(s.at)} durationInFrames={fr(s.at + s.dur) - fr(s.at) + (i < shots.length - 1 ? BLEND : 0)}>

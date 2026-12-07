@@ -9,13 +9,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 P = json.load(open(os.path.join(HERE, os.environ.get('PLAN', 'plan.json'))))
 OUT = '/home/user/lca/public/' + P.get('dir', 'shots'); os.makedirs(OUT, exist_ok=True)
 FPS = 60; TAIL = 0.15
-GOLD = float(os.environ.get('GOLD', '0.86'))
+GOLD = float(os.environ.get('GOLD', '0.80'))
 TINT = np.array([0.34, 0.68, 1.0], np.float32)          # BGR amber
 
 def gold(f):
     x = f.astype(np.float32) / 255
     l = x @ np.array([0.114, 0.587, 0.299], np.float32)
-    t = np.clip(l * 1.06, 0, 1) ** 0.9
+    t = np.clip(l * 1.08, 0, 1) ** 0.8          # v10: lifted shadows (mask detail)
     g = t[..., None] * TINT
     hi = np.clip((l - 0.62) / 0.38, 0, 1)[..., None]
     g = g + (np.array([0.80, 0.93, 1.0], np.float32) * t[..., None] - g) * hi * 0.45   # highlights -> warm cream
@@ -37,7 +37,9 @@ def encode(frames, w, h, nf, n60, out, interp):
     pr.wait()
 
 def job(key):
-    if key == 'g':
+    if key in [a['id'] for a in P.get('alts', [])]:
+        s = next(a for a in P['alts'] if a['id'] == key); dur = s['dur']; tail = 0
+    elif key == 'g':
         s = P['green']; dur = s['dur']; tail = 0
     elif key.startswith('c'):
         s = next(c for c in P['cards'] if c['id'] == key)
