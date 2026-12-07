@@ -130,12 +130,12 @@ const Hook: React.FC = () => {
 // ---------- light streak -> LIGHTS -> CAMERA (viewfinder + clapper) ----------
 const Streak: React.FC = () => {
   const f = useCurrentFrame(); const t = f / FPS - T.streak;
-  const w = t < 0.12 ? interpolate(t, [0, 0.12], [0, 980]) : interpolate(t, [0.12, 0.3], [980, 8], {...cl, easing: Easing.in(Easing.cubic)});
-  const op = interpolate(t, [0.3, 0.62], [1, 0], cl);
+  const w = interpolate(t, [0, 0.35], [W, 8], {...cl, easing: Easing.in(Easing.cubic)});
+  const op = interpolate(t, [0.25, 0.42], [1, 0], cl);
   return (
     <AbsoluteFill style={{background: '#030201'}}>
       <div style={{position: 'absolute', left: W / 2 - w / 2, top: H / 2 - 3, width: w, height: 6, borderRadius: 3, opacity: op,
-        background: 'linear-gradient(90deg, rgba(255,200,120,0), #ffe2a8 30%, #fffaf0 50%, #ffe2a8 70%, rgba(255,200,120,0))',
+        background: 'linear-gradient(90deg, rgba(255,200,120,0), #ffe2a8 20%, #fffaf0 50%, #ffe2a8 80%, rgba(255,200,120,0))',
         boxShadow: '0 0 24px 6px rgba(255,190,100,.8), 0 0 80px 20px rgba(255,150,50,.35)'}} />
     </AbsoluteFill>
   );
@@ -264,16 +264,16 @@ const ActionFlash: React.FC = () => {     // ACTION: the world flips to Doom gre
 
 // ---------- montage ----------
 const BLEND = fr(0.1);
-const ShotLayer: React.FC<{i: number; first: boolean; win: boolean; expo: number; con?: number}> = ({i, first, win, expo, con = 1}) => {
+const ShotLayer: React.FC<{i: number; first: boolean; win: boolean; expo: number; con?: number; whipl?: boolean}> = ({i, first, win, expo, con = 1, whipl = false}) => {
   const lf = useCurrentFrame();
-  const n = first ? fr(0.35) : BLEND;
+  const n = first ? fr(0.35) : whipl ? 11 : BLEND;
   const p = interpolate(lf, [0, n], [0, 1], {...cl, easing: Easing.inOut(Easing.quad)});
   const src = staticFile(`${(plan as any).dir ?? 'shots'}/${String(i).padStart(2, '0')}.mp4`);
   // reference-style whip: directional motion smear + short slide on each cut (alternating axis)
-  const hor = i % 2 === 0, k = 1 - p, sm = first ? 0 : k * 46;
-  const slide = first ? 0 : k * 70 * (i % 4 < 2 ? 1 : -1);
+  const hor = whipl || i % 2 === 0, k = 1 - p, sm = first ? 0 : k * (whipl ? 60 : 46);
+  const slide = first ? 0 : whipl ? -k * W : k * 70 * (i % 4 < 2 ? 1 : -1);
   return (
-    <AbsoluteFill style={{opacity: first ? p : Math.min(1, p * 1.6),
+    <AbsoluteFill style={{opacity: first ? p : whipl ? 1 : Math.min(1, p * 1.6),
       transform: slide ? (hor ? `translateX(${slide}px)` : `translateY(${slide}px)`) : undefined,
       filter: `${first && p < 1 ? `blur(${k * 26}px) ` : ''}${!first && p < 1 ? `url(#mb${i}) ` : ''}brightness(${expo}) contrast(${con})`}}>
       {!first && (
@@ -374,7 +374,7 @@ const Dissolve: React.FC = () => {
 
 const EndCard: React.FC = () => {
   const f = useCurrentFrame(); const t = f / FPS - plan.end_pic;
-  const a = interpolate(t, [0, 0.2], [0, 1], {...cl, easing: Easing.out(Easing.cubic)});
+  const a = 1;   // ref: hard cut
   const shine = interpolate(t, [0.2, 1.2], [-30, 130], cl);
   return (
     <AbsoluteFill style={{background: BG, justifyContent: 'center', alignItems: 'center'}}>
@@ -394,11 +394,22 @@ const FXL = ((plan as any).fx ?? []) as {k: string; at: number; d: number}[];
 const fxK = (f: number, k: string) => { let v = 0; FXL.forEach((e) => { if (e.k !== k) return; const s = fr(e.at); if (f >= s && f < s + e.d) v = Math.max(v, (f - s + 1) / e.d); }); return v; };
 const fxFilter = (f: number) => {
   let flt = '', tf = '';
-  const pop = fxK(f, 'pop'); if (pop) { const m = Math.sin(pop * Math.PI); tf = `scale(${1 + 0.06 * m})`; flt += `blur(${m * 10}px) `; }
+  const pop = fxK(f, 'pop'); if (pop) { const m = Math.sin(pop * Math.PI); tf = `scale(${1 + 0.08 * m})`; flt += `blur(${m * 18}px) `; }
   const burn = fxK(f, 'burn'); if (burn) { const m = Math.sin(burn * Math.PI); flt += `contrast(${1 + m * 5}) brightness(${1 - m * 0.55}) `; }
   const sil = fxK(f, 'sil'); if (sil) flt += `contrast(${1 + sil * 5}) brightness(${1 - sil * 0.92}) `;
   const fl = fxK(f, 'flick'); if (fl && fl < 0.9) flt += (Math.floor(fl * 11) % 3 === 0 ? 'contrast(1) brightness(1) ' : `contrast(5) brightness(${0.35 + fl * 0.5}) `);
   return {filter: flt, transform: tf};
+};
+const Wordmark: React.FC = () => {
+  const f = useCurrentFrame(); const s = fr(T.wordmark ?? 99);
+  if (f < s || f >= s + 40) return null;
+  const q = (f - s) / 40, rev = Math.min(1, q * 2.2) * 100, op = interpolate(q, [0, 0.15, 0.75, 1], [0, 0.55, 0.55, 0], cl);
+  const m = `linear-gradient(90deg, #000 ${rev - 8}%, transparent ${rev}%)`;
+  return (
+    <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', pointerEvents: 'none'}}>
+      <div style={{marginTop: 120, whiteSpace: 'nowrap', fontFamily: 'Cinzel', fontWeight: 800, fontSize: 104, letterSpacing: 8, opacity: op, WebkitMaskImage: m, maskImage: m, ...GOLD_TEXT}}>DOCTOR DOOM</div>
+    </AbsoluteFill>
+  );
 };
 const Grain: React.FC = () => {
   const f = useCurrentFrame();
@@ -425,13 +436,14 @@ export const Lca: React.FC = () => {
       {f >= fr(T.dissolve) && f < endPic && <AbsoluteFill style={{background: BG}}><Dust n={120} seed="z" rise={14} /></AbsoluteFill>}
       {shots.map((s, i) => (
         <Sequence key={i} from={fr(s.at)} durationInFrames={fr(s.at + s.dur) - fr(s.at) + (i < shots.length - 1 ? BLEND : 0)}>
-          {i === shots.length - 1 ? <BurnMask off={fr(s.at) / FPS}><ShotLayer i={i} first={false} win={!!s.win} expo={s.expo ?? 1} con={s.con ?? 1} /></BurnMask> : <ShotLayer i={i} first={i === 0} win={!!s.win} expo={s.expo ?? 1} con={s.con ?? 1} />}
+          {i === shots.length - 1 ? <BurnMask off={fr(s.at) / FPS}><ShotLayer i={i} first={false} win={!!s.win} expo={s.expo ?? 1} con={s.con ?? 1} whipl={!!s.whipl} /></BurnMask> : <ShotLayer i={i} first={i === 0} win={!!s.win} expo={s.expo ?? 1} con={s.con ?? 1} />}
         </Sequence>
       ))}
       {f >= fr(T.action) && f < endPic && (
         <AbsoluteFill style={{pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,5,0,.4) 100%)'}} />
       )}
       {f >= fr(T.action) && f < endPic && <Dust n={50} seed="m" op={0.35} rise={10} />}
+      <Wordmark />
       <Burst />
       <Subs />
       <Dissolve />

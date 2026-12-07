@@ -77,10 +77,11 @@ tr(beat(29 + SH), 38.05)
 tr(beat(30 + SH), 41.6)
 rv(beat(31 + SH), 18.8)        # "DOOM" (VO2) lands on the cut to the mask
 tr(beat(32 + SH), 39.0)        # extra close-up cuts before the dissolve (ChatGPT v8 review)
-rv(beat(33 + SH), 20.2)
-END_PIC = round(22.05 + DT, 3)
+sh(21.117 + DT, RV, 44.0, cover=[0.62, 0.722], whipl=True)    # ref: final whip pan (from the left) into a distinct image -> Doomsday poster
+END_PIC = round(22.467 + DT, 3)       # ref: hard cut at 22.467 (we cut to the MCOC card)
 END = round(23.6 + DT, 3)
-for s_ in S[1:]: s_['at'] = round(s_['at'] - 0.12, 3)   # cuts land just ahead of the beat
+for s_ in S[1:]:
+    if not s_.get('whipl'): s_['at'] = round(s_['at'] - 0.12, 3)   # cuts land just ahead of the beat
 for i, s in enumerate(S):
     s['dur'] = round((S[i + 1]['at'] if i + 1 < len(S) else END_PIC) - s['at'], 3)
 
@@ -122,8 +123,8 @@ plan = dict(fps=FPS, W=1080, H=1920, end_pic=END_PIC, end=END, cards=CARDS, shot
                   dict(id='cC2', card='cC', src=RV, t=44.0, dur=0.65, at=5.72),
                   dict(id='cC3', card='cC', src=TR, t=41.2, dur=0.75, cover=COVER, at=6.32)],
             fx=[dict(k=k, at=round(a + (DT if a >= 16.9 else 0), 3), d=d) for k, a, d in [
-                ('pop', 9.92, 12), ('tear', 15.2, 2), ('pop', 17.0, 3), ('burn', 18.25, 8), ('sil', 20.05, 10), ('flick', 20.22, 11), ('tear', 21.05, 3)]],
+                ('pop', 9.917, 12), ('tear', 15.2, 2), ('pop', 17.0, 3), ('burn', 18.25, 8), ('sil', 20.05, 10), ('flick', 20.22, 11), ('tear', 21.05, 3)]],
             green=dict(src=RV, t=21.3, dur=0.45, cover=[0.665, 0.745], nogold=True),
-            t=dict(streak=7.0, lights=7.69, push=8.05, green=8.51, green_end=8.80, cam=8.78, clap=8.94, focus=9.25, action=9.59, dissolve=round(21.1 + DT, 3)))
+            t=dict(streak=6.95, lights=7.53, push=8.05, green=8.51, green_end=8.80, cam=8.78, clap=8.94, focus=9.25, action=9.59, dissolve=99, wordmark=12.583))
 json.dump(plan, open('/mnt/project-files/clipjobs/mcoc/lca/' + ('plan_yt.json' if YT else 'plan.json'), 'w'), indent=1)
 print(len(S), 'montage shots; VO at', [round(v[2], 2) for v in VO])
