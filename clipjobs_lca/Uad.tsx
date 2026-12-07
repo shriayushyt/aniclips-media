@@ -50,7 +50,8 @@ const Header: React.FC = () => {
   const f = useCurrentFrame(); const t = f / FPS;
   let cur = HD[0], idx = 0; HD.forEach((h, i) => { if (t >= h.at) { cur = h; idx = i; } });
   const q = interpolate(f, [fr(cur.at), fr(cur.at) + 8], [0, 1], {...cl, easing: Easing.out(Easing.cubic)});
-  const first = idx === 0;
+  const first = cur.at === 0;
+  if (!cur.text) return null;
   return (
     <div style={{position: 'absolute', left: 0, top: 0, width: W, height: BAR, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
       borderBottom: '2px solid #9a9a9a', boxShadow: '0 6px 20px rgba(0,0,0,.35)', overflow: 'hidden'}}>

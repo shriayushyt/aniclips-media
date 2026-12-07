@@ -14,7 +14,7 @@ P = [(0.00, 41.6), (0.40, 9.15), (1.05, 10.0), (1.75, 12.4), (2.45, 14.6), (3.05
      (10.65, 33.9), (11.25, 27.2), (11.85, 38.55), (12.25, 39.0), (12.90, 28.6), (13.40, 30.6),
      (14.20, 33.05), (14.85, 34.4), (15.25, 35.0), (15.90, 32.7), (16.50, 36.4), (16.85, 37.8), (17.50, 38.4), (18.10, 31.8),
      (18.65, 41.0), (19.30, 39.1), (19.75, 33.6), (20.05, 42.2)]
-STREAK = (5.00, 5.50)            # black + contracting light streak (ref 4.9-5.4)
+STREAK = (5.00, 5.10)            # black + contracting light streak (ref 4.9-5.4)
 WHIP = {7.66, 9.30, 13.40, 18.10}
 K = [(0.0, 'the', 'BIG PROBLEM', GREEN, 'neon'), (0.55, '', 'FIGHT.', VIOLET, 'foil'), (1.15, '', 'LEAD.', VIOLET, 'fire'), (1.90, '', 'POWER.', GOLD, 'foil'), (2.60, '', 'PRAY.', GOLD, 'fire'),
      (3.15, 'The results shall be', '', GOLD, 'chev'), (4.80, 'The results shall be', 'THE SAME', GOLD, 'chev'), (5.00, '', '', GOLD, 'fire'),
@@ -38,12 +38,12 @@ if YT:
     P = [(0.0, 1.45), (1.30, 2.9), (2.90, 4.45), (4.30, 5.9), (5.55, 7.0)] + [(at + O, t) for at, t in P]
     K = [(0.0, 'I cannot allow', '', VIOLET, 'fire'), (0.23, 'I cannot allow', 'PRETENDERS', VIOLET, 'fire'), (1.75, 'to my', 'THRONE.', GOLD, 'foil'),
          (2.90, 'I burn with a fire', '', VIOLET, 'typer'), (4.15, 'ripped from', '', VIOLET, 'typer'), (5.65, 'ripped from', 'STELLAR GODS.', VIOLET, 'typer')] + [(at + O, c, w, col, st) for at, c, w, col, st in K]
-    HDR = [(0.0, 'How do you beat Doctor Doom?')] + [(at + O, h) for at, h in HDR[1:]]
-    FX = [dict(e, at=e['at'] + O) for e in FX] + [dict(k='shake', at=0.23, d=4), dict(k='zoom', at=5.65, d=5)]
+    HDR = [(0.0, ''), (0.5, 'How do you beat Doctor Doom?'), (3.0, 'You don’t.')]
+    FX = [dict(e, at=e['at'] + O) for e in FX] + [dict(k='shake', at=0.23, d=4), dict(k='zoom', at=5.65, d=5), dict(k='flash', at=3.0, d=3, c='#A7FF3D'), dict(k='zoom', at=3.0, d=5)]
     SFX = [[f, at + O, g] for f, at, g in SFX]
     STREAK = (STREAK[0] + O, STREAK[1] + O); WHIP = {w + O for w in WHIP}
     LOWER = (LOWER[0] + O, LOWER[1]); END = END + O + 1.0; song_t0 = 80.5 - O
-BURST = [(DROP + (O if YT else 0), 0.75)]
+BURST = [(DROP + (O if YT else 0), 0.35)]
 PIP = [dict(at=DROP + (O if YT else 0) + 0.05, d=0.6, src=31.0, x=50, y=300, w=270, h=480), dict(at=DROP + (O if YT else 0) + 0.15, d=0.5, src=41.2, x=760, y=1420, w=270, h=480)]
 shots = []
 for i, (at, t) in enumerate(P):
