@@ -17,6 +17,8 @@ Promise.all([
   new FontFace('Mont', `url(${staticFile('fonts/montserrat-latin-900-italic.woff2')})`, {weight: '900', style: 'italic'}).load(),
   new FontFace('Mont', `url(${staticFile('fonts/montserrat-latin-900-normal.woff2')})`, {weight: '900'}).load(),
   new FontFace('Orb', `url(${staticFile('fonts/orbitron-latin-900-normal.woff2')})`, {weight: '900'}).load(),
+  new FontFace('Marker', `url(${staticFile('fonts/permanent-marker-latin-400-normal.woff2')})`).load(),
+  new FontFace('RCond', `url(${staticFile('fonts/roboto-condensed-latin-300-normal.woff2')})`, {weight: '300'}).load(),
   new FontFace('Bebas', `url(${staticFile('fonts/bebas-neue-latin-400-normal.woff2')})`).load(),
 ]).then((fs) => { fs.forEach((f) => (document as any).fonts.add(f)); continueRender(fh); });
 
@@ -188,6 +190,54 @@ const Keywords: React.FC = () => {
   );
 };
 
+
+// ---------- lyric-edit look (ref DgnXPjcIRnh): thin typed line + green key word, huge marker flash words ----------
+type Cap = {at: number; end: number; text: string; keys: {w: string; at: number}[]};
+type Mark = {at: number; w: string; d: number; inv: boolean; green: boolean};
+const CAPS = ((plan as any).caps ?? []) as Cap[];
+const MARKS = ((plan as any).marks ?? []) as Mark[];
+const wordTimes = (c: Cap) => {
+  const ws = c.text.split(' '); const anc: [number, number][] = [[0, c.at]];
+  c.keys.forEach((k) => { const j = ws.findIndex((w, n) => n >= anc[anc.length - 1][0] && w.replace(/[^a-z]/g, '') === k.w); if (j > 0) anc.push([j, k.at - 0.05]); });
+  anc.push([ws.length, c.end - 0.3]);
+  return ws.map((_, j) => { let a = anc[0], b = anc[anc.length - 1]; for (let q = 0; q < anc.length - 1; q++) if (j >= anc[q][0] && j <= anc[q + 1][0]) { a = anc[q]; b = anc[q + 1]; break; }
+    return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * (j - a[0]) / (b[0] - a[0]); });
+};
+const Caps: React.FC = () => {
+  const f = useCurrentFrame(); const t = f / FPS;
+  const c = CAPS.find((x) => t >= x.at && t < x.end); if (!c) return null;
+  if (MARKS.some((m) => t >= m.at && t < m.at + m.d)) return null;
+  const ws = c.text.split(' '); const tm = wordTimes(c);
+  const keys = new Set(c.keys.map((k) => k.w));
+  const out = interpolate(t, [c.end - 0.12, c.end], [1, 0], cl);
+  return (
+    <div style={{position: 'absolute', left: 60, width: W - 120, top: H * 0.5 - 40, textAlign: 'center', opacity: out,
+      fontFamily: 'RCond', fontWeight: 300, fontSize: 56, letterSpacing: 0.3, color: '#f4f4f4',
+      textShadow: '0 0 6px rgba(0,0,0,.85), 0 2px 3px rgba(0,0,0,.9)'}}>
+      {ws.map((w, j) => {
+        const n = Math.max(0, Math.min(w.length, Math.floor((t - tm[j]) / 0.03) + 1)); if (t < tm[j]) return null;
+        const key = keys.has(w.replace(/[^a-z]/g, ''));
+        return <span key={j} style={{color: key ? '#3BE05A' : undefined}}>{w.slice(0, n)}{n < w.length ? '' : ' '}</span>;
+      })}
+    </div>
+  );
+};
+const Marks: React.FC = () => {
+  const f = useCurrentFrame();
+  const m = MARKS.find((x) => f >= fr(x.at) && f < fr(x.at + x.d)); if (!m) return null;
+  const lf = f - fr(m.at); const j = MARKS.indexOf(m);
+  const sc = interpolate(lf, [0, 3], [1.18, 1], {...cl, easing: Easing.out(Easing.cubic)});
+  const fs = Math.min(330, Math.floor((W - 160) / (m.w.length * 0.86)));
+  const col = m.inv ? '#2a2a2a' : m.green ? '#3BE05A' : '#ffffff';
+  const sh = m.inv ? 'rgba(0,0,0,.35)' : m.green ? '#ffffff' : 'rgba(20,20,20,.75)';
+  return (
+    <AbsoluteFill style={{pointerEvents: 'none', alignItems: 'center', justifyContent: 'center', background: m.inv ? 'rgba(255,255,255,.96)' : undefined}}>
+      <div style={{fontFamily: 'Marker', fontSize: fs, lineHeight: 1, color: col, transform: `rotate(${(j % 2 ? 1 : -1) * 4}deg) scale(${sc})`,
+        textShadow: `${fs * 0.035}px ${fs * 0.035}px 0 ${sh}`, letterSpacing: 4}}>{m.w}</div>
+    </AbsoluteFill>
+  );
+};
+
 // ---------- drop: radial speed-line burst + floating picture-in-picture insets ----------
 const Burst: React.FC = () => {
   const f = useCurrentFrame(); const B = ((plan as any).burst ?? []) as number[][];
@@ -291,6 +341,8 @@ export const Uad: React.FC = () => {
         <Burst />
         <Pip />
         {f < endPic && <Keywords />}
+        <Caps />
+        <Marks />
         {f >= endPic && <EndCard />}
         <Lower />
       </AbsoluteFill>
