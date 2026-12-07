@@ -42,7 +42,12 @@ const ShotL: React.FC<{i: number; whip: boolean}> = ({i, whip}) => {
   return (
     <AbsoluteFill style={{transform: k ? `translateX(${dir * k * 260}px)` : undefined, filter: k > 0.01 ? `url(#wb${i})` : undefined}}>
       {whip && <svg width="0" height="0" style={{position: 'absolute'}}><filter id={`wb${i}`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation={`${k * 70} 0`} /></filter></svg>}
-      <OffthreadVideo src={staticFile(`${plan.dir}/${String(i).padStart(2, '0')}.mp4`)} muted />
+      {(SH[i] as any).win ? (
+        <div style={{position: 'absolute', left: 0, top: (SH[i] as any).win[0], width: W, height: (SH[i] as any).win[1] - (SH[i] as any).win[0], overflow: 'hidden',
+          boxShadow: '0 0 0 3px rgba(255,255,255,.9), 0 20px 60px rgba(0,0,0,.8)'}}>
+          <OffthreadVideo src={staticFile(`${plan.dir}/${String(i).padStart(2, '0')}.mp4`)} muted style={{width: '100%', height: '100%'}} />
+        </div>
+      ) : <OffthreadVideo src={staticFile(`${plan.dir}/${String(i).padStart(2, '0')}.mp4`)} muted />}
     </AbsoluteFill>
   );
 };
@@ -84,7 +89,7 @@ const Neon: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, c
   const fs = fitFs(k.word, W - 120, 0.82, 150);
   const g = k.color;
   return (
-    <div style={{position: 'absolute', left: 0, width: W, top: 1040, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
+    <div style={{position: 'absolute', left: 0, width: W, top: (k as any).y ?? 1040, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
       {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 40, letterSpacing: 6, color: '#0b0b0b', background: '#fff', padding: '6px 18px 4px', textTransform: 'uppercase',
         transform: `scaleX(${lq})`, marginBottom: 18, boxShadow: '0 0 18px rgba(255,255,255,.35)'}}>{k.conn}</div>}
       {k.word && <div style={{position: 'relative', transform: `skewX(-10deg) scale(${interpolate(e, [0, 1], [1.35, 1])})`, opacity: e}}>
@@ -104,7 +109,7 @@ const Typer: React.FC<{k: Kw; lf: number; clf: number; out: number; f: number}> 
   const shown = new Set(order.slice(0, Math.floor(lf / 1.5) + 1));
   const cn = k.conn.toUpperCase(), cshown = Math.min(cn.length, Math.floor(clf / 1.2) + 1);
   return (
-    <div style={{position: 'absolute', left: 0, width: W, top: 980, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
+    <div style={{position: 'absolute', left: 0, width: W, top: (k as any).y ?? 980, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
       {k.conn && <div style={{fontFamily: 'Bebas', fontSize: 96, letterSpacing: 4, color: '#fff', textShadow: '0 3px 10px rgba(0,0,0,.9)', whiteSpace: 'pre'}}>
         {cn.slice(0, cshown)}{!k.word && <Caret f={f} h={78} />}</div>}
       {k.word && <div style={{fontFamily: 'Bebas', fontSize: fs, lineHeight: 0.92, letterSpacing: 2, whiteSpace: 'pre', textAlign: 'center',
@@ -122,7 +127,7 @@ const Fire: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, c
   const fs = fitFs(k.word, W - 110, 0.78, 200);
   const burst = interpolate(lf, [0, 4, 12], [1.7, 1.7, 1], cl);
   return (
-    <div style={{position: 'absolute', left: 0, width: W, top: 1010, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
+    <div style={{position: 'absolute', left: 0, width: W, top: (k as any).y ?? 1010, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: 1 - out}}>
       {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 46, letterSpacing: 9, color: '#fff', textTransform: 'uppercase', opacity: cq,
         transform: `translateY(${(1 - cq) * 16}px)`, textShadow: '0 2px 8px rgba(0,0,0,.95)', marginBottom: 6}}>{k.conn}</div>}
       {k.word && <div style={{fontFamily: 'Mont', fontWeight: 900, fontStyle: 'italic', fontSize: fs, lineHeight: 1.0, letterSpacing: -2, whiteSpace: 'pre', textAlign: 'center',
@@ -138,7 +143,7 @@ const Foil: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, c
   const fs = fitFs(k.word, W - 150, 0.5, 230);
   const sweep = interpolate(lf, [0, 24], [-60, 160], cl);
   return (
-    <div style={{position: 'absolute', left: 80, width: W - 140, top: 1060, opacity: 1 - out}}>
+    <div style={{position: 'absolute', left: 80, width: W - 140, top: (k as any).y ?? 1060, opacity: 1 - out}}>
       {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 44, letterSpacing: 4, color: '#fff', textTransform: 'uppercase', opacity: cq, textShadow: '0 2px 8px #000'}}>{k.conn}</div>}
       {k.word && <div style={{fontFamily: 'Anton', fontSize: fs, lineHeight: 0.9, whiteSpace: 'pre', textTransform: 'uppercase',
         backgroundImage: `linear-gradient(100deg, transparent ${sweep - 12}%, rgba(255,255,255,.95) ${sweep}%, transparent ${sweep + 12}%), linear-gradient(180deg,#fff1b8 0%,#e8b64a 22%,#9c6a12 48%,#f6d77a 63%,#b07a1c 82%,#6b4407 100%)`,
@@ -153,7 +158,7 @@ const Chev: React.FC<{k: Kw; lf: number; clf: number; out: number}> = ({k, lf, c
   const e = pop(lf), cq = interpolate(clf, [0, 6], [0, 1], cl);
   const fs = fitFs(k.word, W - 260, 0.74, 170);
   return (
-    <div style={{position: 'absolute', left: 70, width: W - 120, top: 1040, opacity: 1 - out}}>
+    <div style={{position: 'absolute', left: 70, width: W - 120, top: (k as any).y ?? 1040, opacity: 1 - out}}>
       {k.conn && <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 50, color: '#fff', opacity: cq, transform: `translateX(${(1 - cq) * -30}px)`, textShadow: '0 2px 8px #000', marginBottom: 4}}>{k.conn}</div>}
       {k.word && <div style={{display: 'flex', alignItems: 'center', opacity: e, transform: `translateX(${interpolate(e, [0, 1], [-120, 0])}px)`}}>
         <div style={{fontFamily: 'Mont', fontWeight: 900, fontStyle: 'italic', fontSize: fs * 0.62, color: '#ffd21f', marginRight: 16, letterSpacing: -12,
@@ -260,6 +265,36 @@ const Plates: React.FC = () => {
   );
 };
 
+
+// ---------- designed background behind windowed (16:9) shots + notes under the window ----------
+const BGS = ((plan as any).bgs ?? []) as {at: number; until: number; color: string; num: string}[];
+const NOTES = ((plan as any).notes ?? []) as {at: number; until: number; text: string; color: string}[];
+const Bg: React.FC = () => {
+  const f = useCurrentFrame(); const t = f / FPS;
+  const b = BGS.find((x) => t >= x.at && t < x.until); if (!b) return null;
+  const lf = f - fr(b.at);
+  return (
+    <AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 48%, ${b.color}55 0%, #0a0a12 55%, #020204 100%)`}}>
+      <AbsoluteFill style={{opacity: 0.18, background: `repeating-linear-gradient(115deg, transparent 0 38px, ${b.color}33 38px 40px)`, transform: `translateX(${(lf * 1.2) % 80}px)`}} />
+      <div style={{position: 'absolute', left: 0, width: W, top: 1240, textAlign: 'center', fontFamily: 'Anton', fontSize: 640, lineHeight: 1, color: 'transparent',
+        WebkitTextStroke: `4px ${b.color}`, opacity: 0.3, transform: `scale(${interpolate(lf, [0, 40], [1.12, 1], {...cl, easing: Easing.out(Easing.cubic)})})`}}>{b.num}</div>
+      <div style={{position: 'absolute', left: 0, width: W, top: 1500, display: 'flex', justifyContent: 'center', gap: 26}}>
+        {BGS.map((x, j) => { const on = x.num === b.num, done = parseInt(x.num) < parseInt(b.num);
+          return <div key={j} style={{width: on ? 120 : 64, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'Anton', fontSize: 40, color: on ? '#0a0a0a' : '#fff', background: on ? x.color : done ? `${x.color}66` : 'rgba(255,255,255,.08)',
+            border: `2px solid ${x.color}`, boxShadow: on ? `0 0 24px ${x.color}` : undefined}}>{x.num}</div>; })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+const Notes: React.FC = () => {
+  const f = useCurrentFrame(); const t = f / FPS;
+  const n = NOTES.find((x) => t >= x.at && t < x.until); if (!n) return null;
+  const q = interpolate(f - fr(n.at), [0, 8], [0, 1], {...cl, easing: Easing.out(Easing.cubic)});
+  return <div style={{position: 'absolute', left: 0, width: W, top: 1300, textAlign: 'center', fontFamily: 'Mont', fontWeight: 800, fontSize: 52, color: '#fff', opacity: q,
+    transform: `translateY(${(1 - q) * 20}px)`, textShadow: `0 0 18px ${n.color}, 0 2px 6px #000`}}>{n.text}</div>;
+};
+
 // ---------- drop: radial speed-line burst + floating picture-in-picture insets ----------
 const Burst: React.FC = () => {
   const f = useCurrentFrame(); const B = ((plan as any).burst ?? []) as number[][];
@@ -354,6 +389,7 @@ export const Uad: React.FC = () => {
     <AbsoluteFill style={{backgroundColor: 'black'}}>
       <AbsoluteFill style={{transform: sh || zm ? `translate(${sx}px,${sy}px) rotate(${sr}deg) scale(${1 + 0.02 * sh + 0.09 * zm * zm})` : undefined,
         filter: rgb ? `drop-shadow(${8 * rgb}px 0 0 rgba(255,0,60,.55)) drop-shadow(${-8 * rgb}px 0 0 rgba(0,255,230,.55))` : undefined}}>
+        <Bg />
         {SH.map((s, i) => (
           <Sequence key={i} from={fr(s.at)} durationInFrames={fr(s.at + s.dur) - fr(s.at)}>
             <ShotL i={i} whip={!!s.whip} />
@@ -364,6 +400,7 @@ export const Uad: React.FC = () => {
         <Pip />
         {f < endPic && <Keywords />}
         <Plates />
+        <Notes />
         <Caps />
         <Marks />
         {f >= endPic && <EndCard />}
