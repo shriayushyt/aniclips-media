@@ -34,9 +34,10 @@ for i, k in enumerate(K):
     kw.append(dict(k, until=nxt, cont=False))
 kw.insert(-1, dict(at=4.18, until=endhero, conn='', word='', color=RED, style='fire', cont=False))
 HDR = [dict(at=0, text='Is Knull the scariest champion in MCOC?'), dict(at=DROP, text='MCOC brought his comics to life.')]
-FX = [dict(k='flash', at=0.0, d=4, c='#FF2A3A'), dict(k='flash', at=DROP, d=3, c='#FF2A3A'), dict(k='zoom', at=DROP, d=6), dict(k='shake', at=DROP, d=6), dict(k='rgb', at=DROP, d=4)]
+FX = [dict(k='flash', at=DROP, d=3, c='#FF2A3A'), dict(k='zoom', at=DROP, d=6), dict(k='shake', at=DROP, d=6), dict(k='rgb', at=DROP, d=4)]
 for s in shots[7:]:
-    if s['t'] in (12.9, 15.0, 22.5, 27.2, 29.0, 30.2): FX += [dict(k='flash', at=s['at'], d=2, c='#ffffff'), dict(k='shake', at=s['at'], d=4)]
+    if s['t'] in (15.0, 27.2): FX += [dict(k='flash', at=s['at'], d=2, c='#ffffff'), dict(k='shake', at=s['at'], d=4)]
+    elif s['t'] in (12.9, 22.5, 29.0, 30.2): FX += [dict(k='shake', at=s['at'], d=4)]
 SFX = [['hit/bassdrop_1_0.wav', DROP, 0.6], ['whoosh/whoosh_1_0.wav', DROP - 0.45, 0.3]]
 VO = [(29.0, 31.6, round(shots[18]['at'], 3))]            # Knull's roar from the separated clip vocals (original audio)
 P = dict(fps=60, W=1080, H=1920, end=END, end_pic=99, shots=shots, kw=kw, hdr=HDR, fx=FX, streak=[-9, -8], burst=[[DROP, 0.3]], pip=[],
