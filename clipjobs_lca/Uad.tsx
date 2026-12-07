@@ -278,7 +278,7 @@ const Bg: React.FC = () => {
       <AbsoluteFill style={{opacity: 0.18, background: `repeating-linear-gradient(115deg, transparent 0 38px, ${b.color}33 38px 40px)`, transform: `translateX(${(lf * 1.2) % 80}px)`}} />
       <div style={{position: 'absolute', left: 0, width: W, top: 1240, textAlign: 'center', fontFamily: 'Anton', fontSize: 640, lineHeight: 1, color: 'transparent',
         WebkitTextStroke: `4px ${b.color}`, opacity: 0.3, transform: `scale(${interpolate(lf, [0, 40], [1.12, 1], {...cl, easing: Easing.out(Easing.cubic)})})`}}>{b.num}</div>
-      <div style={{position: 'absolute', left: 0, width: W, top: 1500, display: 'flex', justifyContent: 'center', gap: 26}}>
+      <div style={{position: 'absolute', left: 0, width: W, top: 1500, display: BGS.length > 1 ? 'flex' : 'none', justifyContent: 'center', gap: 26}}>
         {BGS.map((x, j) => { const on = x.num === b.num, done = parseInt(x.num) < parseInt(b.num);
           return <div key={j} style={{width: on ? 120 : 64, height: 64, borderRadius: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontFamily: 'Anton', fontSize: 40, color: on ? '#0a0a0a' : '#fff', background: on ? x.color : done ? `${x.color}66` : 'rgba(255,255,255,.08)',
