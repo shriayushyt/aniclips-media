@@ -10,17 +10,17 @@ def load(src, t, dur):
 def fade(x, a=0.03, b=0.10):
     n = len(x); fa = min(n, int(a * SR)); fb = min(n, int(b * SR))
     x[:fa] *= np.linspace(0, 1, fa)[:, None]; x[n - fb:] *= np.linspace(1, 0, fb)[:, None]; return x
-VOF = os.path.join(HERE, 'voice_full.flac')
+VOF = P.get('vof', os.path.join(HERE, 'voice_full.flac'))
 vo = np.zeros((N, 2), np.float32); env = np.zeros(N, np.float32)
-VOG = float(os.environ.get('VOG', '1.5'))
+VOG = float(os.environ.get('VOG', str(P.get('vog', 1.5))))
 for a, b, at in P['vo']:
     x = fade(load(VOF, a, b - a)) * VOG
     s = int(at * SR); e = min(N, s + len(x)); vo[s:e] += x[:e - s]; env[s:e] = 1
 song = load(P['song'], P['song_t0'], P['end'] + 0.5)[:N]; song = np.pad(song, ((0, max(0, N - len(song))), (0, 0)))
 k = int(0.6 * SR); c = np.concatenate([[0], np.cumsum(env)]); idx = np.arange(N)
 envs = (c[np.clip(idx + k // 2, 0, N)] - c[np.clip(idx - k // 2, 0, N)]) / k
-BED = float(os.environ.get('BED', '0.50'))
-g = BED * (1 - float(os.environ.get('DUCK', '0.40')) * envs)
+BED = float(os.environ.get('BED', '0.65'))
+g = BED * (1 - float(os.environ.get('DUCK', '0.30')) * envs)
 g[:int(0.25 * SR)] *= np.linspace(0.6, 1, int(0.25 * SR))
 mix = vo + song * g[:, None]
 SFX = '/mnt/project-files/clipper/sfx/'

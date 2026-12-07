@@ -238,6 +238,28 @@ const Marks: React.FC = () => {
   );
 };
 
+
+// ---------- chapter plates (cover the source's burned labels between game window and comic panel) ----------
+type Plate = {at: number; until: number; sp: number; label: string; title: string};
+const PLATES = ((plan as any).plates ?? []) as Plate[];
+const Plates: React.FC = () => {
+  const f = useCurrentFrame(); const t = f / FPS;
+  const i = PLATES.findIndex((p) => t >= p.at && t < p.until); if (i < 0) return null;
+  const p = PLATES[i]; let j = i; while (j > 0 && PLATES[j - 1].sp === p.sp && Math.abs(PLATES[j - 1].until - PLATES[j].at) < 0.01) j--;
+  const lf = f - fr(PLATES[j].at); const e = pop(lf);
+  const reveal = Math.min(p.title.length, Math.floor(lf / 1.3) + 1);
+  const R = '#FF2A3A';
+  return (
+    <div style={{position: 'absolute', left: 0, top: 776, width: W, height: 240, background: 'linear-gradient(180deg, #050505 0%, #0b0204 50%, #050505 100%)',
+      borderTop: `3px solid ${R}`, borderBottom: `3px solid ${R}`, boxShadow: `0 0 30px ${R}88, 0 0 80px #000`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
+      <div style={{fontFamily: 'Mont', fontWeight: 800, fontSize: 30, letterSpacing: 7, color: '#0b0b0b', background: '#fff', padding: '5px 16px 3px', transform: `scaleX(${e})`, marginBottom: 14}}>{p.label}</div>
+      <div style={{fontFamily: 'Orb', fontWeight: 900, fontSize: Math.min(64, Math.floor((W - 90) / (p.title.length * 0.86))), letterSpacing: 3, whiteSpace: 'nowrap', color: '#ff4656',
+        WebkitTextStroke: '1.5px #2a0006', transform: 'skewX(-8deg)', filter: `drop-shadow(0 0 6px ${R}) drop-shadow(0 0 20px ${R})`}}>
+        {p.title.slice(0, reveal)}<span style={{opacity: 0}}>{p.title.slice(reveal)}</span></div>
+    </div>
+  );
+};
+
 // ---------- drop: radial speed-line burst + floating picture-in-picture insets ----------
 const Burst: React.FC = () => {
   const f = useCurrentFrame(); const B = ((plan as any).burst ?? []) as number[][];
@@ -341,6 +363,7 @@ export const Uad: React.FC = () => {
         <Burst />
         <Pip />
         {f < endPic && <Keywords />}
+        <Plates />
         <Caps />
         <Marks />
         {f >= endPic && <EndCard />}

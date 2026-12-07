@@ -52,7 +52,13 @@ def job(key):
     out = []
     for f in fr:
         f = f.copy()
-        if s.get('cover'): f = p6.cover(f, s['cover'], s.get('box'))
+        if s.get('cover') and s.get('white'):
+            y0, y1 = int(s['cover'][0] * f.shape[0]), int(s['cover'][1] * f.shape[0]); band = f[y0:y1]
+            mk = (band.min(2) > 200).astype(np.uint8) * 255
+            mk = cv2.morphologyEx(mk, cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)); mk = cv2.morphologyEx(mk, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+            mk = cv2.dilate(mk, np.ones((19, 19), np.uint8))
+            f = p6.cover(f, s['cover'], None, mk)
+        elif s.get('cover'): f = p6.cover(f, s['cover'], s.get('box'))
         f = p6.hdr(f) if s.get('nogold') else gold(p6.hdr(f))
         if s.get('crop'): y0, y1 = s['crop']; f = f[y0:y0 + ((y1 - y0) // 2) * 2]
         out.append(np.ascontiguousarray(f))
